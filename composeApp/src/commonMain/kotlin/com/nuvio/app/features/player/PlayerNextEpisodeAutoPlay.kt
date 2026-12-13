@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-private const val NEXT_EPISODE_PRELOAD_LEAD_MS = 120_000L
+private const val NEXT_EPISODE_PRELOAD_LEAD_MS = 300_000L
 
 internal fun PlayerScreenRuntime.isAtNextEpisodeThreshold(): Boolean {
     if (playbackSnapshotKey != activePlaybackKey || playbackSnapshot.isLoading ||
@@ -35,7 +35,7 @@ internal fun PlayerScreenRuntime.isAtNextEpisodeThreshold(): Boolean {
     ) return false
     // Preload: trigger source fetch before the button appears
     if (playerSettingsUiState.preloadNextEpisodeSources && !nextEpisodePreloadTriggered && nextEpisodeInfo != null && !isNetworkOffline()) {
-        // Start fetching the next episode's sources about two minutes before the end so a tap or auto-play is instant.
+        // Start fetching the next episode's sources about five minutes before the end so a tap or auto-play is instant.
         val preloadLeadMs = NEXT_EPISODE_PRELOAD_LEAD_MS
         val shouldPreloadByCard = PlayerNextEpisodeRules.shouldShowNextEpisodeCard(
             positionMs = playbackSnapshot.positionMs + preloadLeadMs,
