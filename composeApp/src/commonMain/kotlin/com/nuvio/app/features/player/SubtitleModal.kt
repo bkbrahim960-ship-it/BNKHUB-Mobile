@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import com.nuvio.app.features.autosync.AutoSyncStatusIndicator
 import com.nuvio.app.features.autosync.AutoSyncedChip
@@ -57,6 +58,7 @@ import nuvio.composeapp.generated.resources.compose_player_built_in
 import nuvio.composeapp.generated.resources.compose_player_no_subtitles_found
 import nuvio.composeapp.generated.resources.compose_player_languages
 import nuvio.composeapp.generated.resources.compose_player_none
+import nuvio.composeapp.generated.resources.compose_player_always_show_subtitles
 import nuvio.composeapp.generated.resources.compose_player_style
 import nuvio.composeapp.generated.resources.compose_player_subtitles
 import nuvio.composeapp.generated.resources.settings_playback_option_forced
@@ -77,6 +79,8 @@ fun SubtitleModal(
     subtitleDelayMs: Int,
     selectedAddonSubtitle: AddonSubtitle?,
     subtitleAutoSyncState: SubtitleAutoSyncUiState,
+    onAlwaysShowSubtitlesChanged: (enabled: Boolean, languageKey: String?) -> Unit,
+    onPreferredLanguagePicked: (languageKey: String) -> Unit,
     onBuiltInTrackSelected: (Int) -> Unit,
     onAddonSubtitleSelected: (AddonSubtitle) -> Unit,
     onStyleChanged: (SubtitleStyleState) -> Unit,
@@ -184,8 +188,31 @@ fun SubtitleModal(
                     text = stringResource(Res.string.compose_player_subtitles),
                     color = Color.White,
                     style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(bottom = 12.dp),
+                    modifier = Modifier.padding(bottom = 4.dp),
                 )
+
+                val alwaysShow = preferredSubtitleLanguage != SubtitleLanguageOption.NONE
+                Row(
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.compose_player_always_show_subtitles),
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Switch(
+                        checked = alwaysShow,
+                        onCheckedChange = { enabled ->
+                            // Turning it on keeps the language now playing, else English.
+                            val language = playbackLanguageKey.takeIf {
+                                it != SubtitleOffLanguageKey && it != SubtitleUnknownLanguageKey
+                            }
+                            onAlwaysShowSubtitlesChanged(enabled, language)
+                        },
+                    )
+                }
 
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -270,6 +297,14 @@ fun SubtitleModal(
                                             selected = option.id == selectedOptionId,
                                             onClick = {
                                                 pendingOptionId = option.id
+                                                // With "Always show" on, the language picked is the new default.
+                                                if (
+                                                    alwaysShow &&
+                                                    activeLanguageKey != SubtitleOffLanguageKey &&
+                                                    activeLanguageKey != SubtitleUnknownLanguageKey
+                                                ) {
+                                                    onPreferredLanguagePicked(activeLanguageKey)
+                                                }
                                                 when (option) {
                                                     is SubtitleSelectionOption.BuiltIn -> {
                                                         onBuiltInTrackSelected(option.track.index)

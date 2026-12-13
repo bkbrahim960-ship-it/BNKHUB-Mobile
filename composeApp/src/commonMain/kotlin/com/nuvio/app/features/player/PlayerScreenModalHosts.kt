@@ -182,6 +182,14 @@ internal fun PlayerScreenModalHosts(
         subtitleDelayMs = subtitleDelayMs,
         selectedAddonSubtitle = selectedAddonSubtitle,
         subtitleAutoSyncState = subtitleAutoSyncState,
+        onAlwaysShowSubtitlesChanged = { enabled, languageKey ->
+            PlayerSettingsRepository.setPreferredSubtitleLanguage(
+                if (enabled) languageKey ?: "en" else SubtitleLanguageOption.NONE,
+            )
+        },
+        onPreferredLanguagePicked = { languageKey ->
+            PlayerSettingsRepository.setPreferredSubtitleLanguage(languageKey)
+        },
         onBuiltInTrackSelected = onBuiltInSubtitleTrackSelected,
         onAddonSubtitleSelected = onAddonSubtitleSelected,
         onStyleChanged = onSubtitleStyleChanged,
