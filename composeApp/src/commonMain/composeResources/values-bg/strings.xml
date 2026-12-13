@@ -2468,4 +2468,5 @@
     <string name="stream_info_subtitle_source_addon">Добавка</string>
     <string name="stream_info_subtitle_source_embedded">Вградени</string>
     <string name="stream_info_player_engine">Двигател на плейъра</string>
+    <string name="compose_player_always_show_subtitles">Винаги показвай субтитри</string>
 </resources>

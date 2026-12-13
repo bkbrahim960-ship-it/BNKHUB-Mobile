@@ -99,4 +99,5 @@
     <string name="compose_search_empty_no_search_catalogs_title">தேடக்கூடிய பட்டியல்கள் இல்லை</string>
     <string name="compose_search_placeholder">திரைப்படங்கள், தொடர்கள் தேடவும்...</string>
     <string name="compose_search_recent_searches">சமீபத்திய தேடல்கள்</string>
+    <string name="compose_player_always_show_subtitles">எப்போதும் வசன வரிகளைக் காட்டு</string>
 </resources>

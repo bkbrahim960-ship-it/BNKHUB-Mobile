@@ -2555,4 +2555,5 @@
     <string name="subtitle_shadow_opacity">シャドウの不透明度</string>
     <string name="subtitle_shadow_size">シャドウのサイズ</string>
     <string name="subtitle_reset_appearance">外観をリセット</string>
+    <string name="compose_player_always_show_subtitles">常に字幕を表示</string>
 </resources>

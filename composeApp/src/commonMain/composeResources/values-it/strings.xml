@@ -2526,4 +2526,5 @@
         <item quantity="one">%d titolo</item>
         <item quantity="other">%d titoli</item>
     </plurals>
+    <string name="compose_player_always_show_subtitles">Mostra sempre i sottotitoli</string>
 </resources>

@@ -2285,4 +2285,5 @@
     <string name="stream_info_subtitle_source_addon">Аддон</string>
     <string name="stream_info_subtitle_source_embedded">Вшитые</string>
     <string name="stream_info_player_engine">Движок плеера</string>
+    <string name="compose_player_always_show_subtitles">Всегда показывать субтитры</string>
 </resources>

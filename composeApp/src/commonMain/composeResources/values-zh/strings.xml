@@ -2536,4 +2536,5 @@
     <string name="subtitle_shadow_opacity">阴影不透明度</string>
     <string name="subtitle_shadow_size">阴影大小</string>
     <string name="subtitle_reset_appearance">重置外观</string>
+    <string name="compose_player_always_show_subtitles">始终显示字幕</string>
 </resources>

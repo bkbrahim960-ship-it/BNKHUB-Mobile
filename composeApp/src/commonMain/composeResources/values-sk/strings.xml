@@ -2572,4 +2572,5 @@
     <string name="settings_playback_downmix_maintain_volume">Zachovať pôvodnú hlasitosť pri downmixovaní</string>
     <string name="settings_playback_downmix_maintain_volume_description">Keď je možnosť vypnutá, normalizácia downmixu môže znížiť celkovú hlasitosť.</string>
     <string name="auth_notice_signed_out">Boli ste odhlásení z CinemaOS. Prihláste sa znova.</string>
+    <string name="compose_player_always_show_subtitles">Vždy zobrazovať titulky</string>
 </resources>

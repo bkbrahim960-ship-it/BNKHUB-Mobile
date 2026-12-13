@@ -2479,4 +2479,5 @@
     <string name="stream_info_subtitle_source_embedded">Ugrađeno</string>
     <string name="stream_info_player_engine">Pogon reprodukcije</string>
     <string name="stream_info_server">Poslužitelj</string>
+    <string name="compose_player_always_show_subtitles">Uvijek prikaži titlove</string>
 </resources>

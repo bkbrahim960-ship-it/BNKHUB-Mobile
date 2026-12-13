@@ -1263,4 +1263,5 @@
     <string name="stream_info_subtitle_source_addon">Addon</string>
     <string name="stream_info_subtitle_source_embedded">Eingebettet</string>
     <string name="stream_info_player_engine">Player Engine</string>
+    <string name="compose_player_always_show_subtitles">Untertitel immer anzeigen</string>
 </resources>

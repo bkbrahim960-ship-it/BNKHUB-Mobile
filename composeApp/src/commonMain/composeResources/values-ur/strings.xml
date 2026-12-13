@@ -2385,4 +2385,5 @@
     <string name="shuffle_starting">بے ترتیب چلانا شروع ہو رہا ہے…</string>
     <string name="shuffle_stop">بے ترتیب چلانا بند کریں</string>
     <string name="shuffle_unwatched">نہ دیکھی گئی</string>
+    <string name="compose_player_always_show_subtitles">ہمیشہ سب ٹائٹلز دکھائیں</string>
 </resources>

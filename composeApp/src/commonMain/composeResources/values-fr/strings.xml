@@ -2596,4 +2596,5 @@
     <string name="subtitle_shadow_size">Taille de l’ombre</string>
     <string name="subtitle_outline_width">Épaisseur du contour</string>
     <string name="subtitle_reset_appearance">Réinitialiser l’apparence</string>
+    <string name="compose_player_always_show_subtitles">Toujours afficher les sous-titres</string>
 </resources>

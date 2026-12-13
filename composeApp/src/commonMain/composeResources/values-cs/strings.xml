@@ -2293,4 +2293,5 @@
     <string name="stream_info_subtitle_source_addon">Doplněk</string>
     <string name="stream_info_subtitle_source_embedded">Vložené</string>
     <string name="stream_info_player_engine">Engine přehrávače</string>
+    <string name="compose_player_always_show_subtitles">Vždy zobrazovat titulky</string>
 </resources>

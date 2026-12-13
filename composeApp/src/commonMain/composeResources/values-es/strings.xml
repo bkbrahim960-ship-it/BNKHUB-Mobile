@@ -2509,4 +2509,5 @@
     <string name="subtitle_shadow_opacity">Opacidad de la sombra</string>
     <string name="subtitle_shadow_size">Tamaño de la sombra</string>
     <string name="subtitle_reset_appearance">Restablecer apariencia</string>
+    <string name="compose_player_always_show_subtitles">Mostrar siempre los subtítulos</string>
 </resources>

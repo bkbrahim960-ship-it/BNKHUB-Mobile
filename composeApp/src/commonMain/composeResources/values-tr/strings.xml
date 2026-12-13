@@ -2591,4 +2591,5 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="library_watched_filter_watched">İzlendi</string>
     <string name="library_watched_filter_unwatched">İzlenmemiş</string>
     <string name="subtitle_outline_width">Dış çizgi genişliği</string>
+    <string name="compose_player_always_show_subtitles">Altyazıları her zaman göster</string>
 </resources>

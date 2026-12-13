@@ -2566,4 +2566,5 @@
     <string name="subtitle_shadow_size">Rozmiar cienia</string>
     <string name="subtitle_outline_width">Grubość obrysu</string>
     <string name="subtitle_reset_appearance">Resetuj wygląd</string>
+    <string name="compose_player_always_show_subtitles">Zawsze pokazuj napisy</string>
 </resources>

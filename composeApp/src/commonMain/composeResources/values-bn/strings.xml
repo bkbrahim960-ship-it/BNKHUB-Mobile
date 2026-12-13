@@ -2522,4 +2522,5 @@
     <string name="subtitle_shadow_opacity">শ্যাডো অপাসিটি</string>
     <string name="subtitle_shadow_size">শ্যাডোর আকার</string>
     <string name="subtitle_reset_appearance">অ্যাপিয়ারেন্স রিসেট করুন</string>
+    <string name="compose_player_always_show_subtitles">সর্বদা সাবটাইটেল দেখান</string>
 </resources>

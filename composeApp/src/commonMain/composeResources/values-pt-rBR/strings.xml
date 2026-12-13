@@ -2584,4 +2584,5 @@
     <string name="settings_playback_page_up_next">A seguir</string>
     <string name="compose_settings_page_layout">Layout</string>
     <string name="settings_group_you">Você</string>
+    <string name="compose_player_always_show_subtitles">Sempre mostrar legendas</string>
 </resources>

@@ -2573,4 +2573,5 @@
     <string name="subtitle_shadow_opacity">Độ mờ bóng</string>
     <string name="subtitle_shadow_size">Kích thước bóng</string>
     <string name="subtitle_reset_appearance">Đặt lại giao diện</string>
+    <string name="compose_player_always_show_subtitles">Luôn hiển thị phụ đề</string>
 </resources>
