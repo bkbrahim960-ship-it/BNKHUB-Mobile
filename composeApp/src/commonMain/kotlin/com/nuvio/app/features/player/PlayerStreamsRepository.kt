@@ -148,7 +148,7 @@ object PlayerStreamsRepository {
         val job = sourceJob ?: return
         job.cancel()
         sourceJob = null
-        sourceRequestKey = null
+        if (_sourceState.value.groups.none { it.streams.isNotEmpty() }) sourceRequestKey = null
         _sourceState.update { current ->
             current.copy(
                 isAnyLoading = false,

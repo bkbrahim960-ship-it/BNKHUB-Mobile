@@ -1,7 +1,7 @@
 package com.nuvio.app.features.player
 
-import com.nuvio.app.isIos
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.debrid.DebridSettingsRepository
@@ -10,10 +10,15 @@ import com.nuvio.app.features.debrid.DirectDebridPlaybackResolver
 import com.nuvio.app.features.streams.StreamAutoPlaySelector
 import com.nuvio.app.features.streams.StreamItem
 import kotlinx.coroutines.delay
+import com.nuvio.app.features.streams.AutoPlayRanking
+import com.nuvio.app.features.streams.StreamAutoPlayMode
+import com.nuvio.app.features.streams.StreamAutoPlaySource
 import kotlinx.coroutines.launch
 
 private const val SOURCE_FALLBACK_POLL_COUNT = 30
 private const val SOURCE_FALLBACK_POLL_INTERVAL_MS = 500L
+
+private const val USER_SWITCH_MIN_FALLBACK_SOURCES = 5
 
 private val log = Logger.withTag("PlayerSourceFallback")
 
@@ -26,6 +31,7 @@ internal fun PlayerScreenRuntime.playReplacementSource(stream: StreamItem, url: 
         saveDirectStreamForReuse(stream, url, videoId, activeSeasonNumber, activeEpisodeNumber)
     }
     if (activeSourceUrl == autoSelectedSourceUrl) autoSelectedSourceUrl = url
+    if (activeSourceUrl == userSwitchedSourceUrl) userSwitchedSourceUrl = url
     if (initialLoadCompleted) {
         activeInitialPositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L)
         activeInitialProgressFraction = null
@@ -71,13 +77,22 @@ internal fun PlayerScreenRuntime.showErrorUnlessSourceFallback(message: String?)
 internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: String?): Boolean {
     if (sourceFallbackJob?.isActive == true) return true
     val settings = playerSettingsUiState
-    if (!settings.streamAutoPlayFallbackActive) return false
-    // Engine failover owns error recovery on Android, so the two never run together.
-    if (!isIos && settings.autoSwitchPlaybackEngineOnError) return false
-    if (initialLoadCompleted) return false
     val failedUrl = activeSourceUrl
-    if (failedUrl.isBlank() || failedUrl != autoSelectedSourceUrl) return false
-    if (sourceFallbackAttempts >= settings.streamAutoPlayFallbackMaxSources) return false
+    if (failedUrl.isBlank()) return false
+    // A source the user picked falls back at any time; an auto-selected one only before playback starts.
+    val userSwitched = failedUrl == userSwitchedSourceUrl
+    if (!userSwitched) {
+        if (!settings.streamAutoPlayFallbackActive) return false
+        if (initialLoadCompleted) return false
+        if (failedUrl != autoSelectedSourceUrl) return false
+    }
+    // Engine failover (tried first by the caller) has had its turn by the time this runs.
+    val maxSources = if (userSwitched) {
+        maxOf(settings.streamAutoPlayFallbackMaxSources, USER_SWITCH_MIN_FALLBACK_SOURCES)
+    } else {
+        settings.streamAutoPlayFallbackMaxSources
+    }
+    if (sourceFallbackAttempts >= maxSources) return false
     val videoId = activeVideoId ?: return false
 
     activeStream?.playerSourceIdentityKey()?.let(sourceFallbackTriedKeys::add)
@@ -86,6 +101,8 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
     val season = activeSeasonNumber
     val episode = activeEpisodeNumber
     errorMessage = null
+    val failedQualityHeight = activeStream?.let { AutoPlayRanking.declaredHeight(it) } ?: 0
+    NuvioToastController.show("Source failed, trying next…")
 
     sourceFallbackJob = scope.launch {
         try {
@@ -97,7 +114,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
                 episode = episode,
             )
             var polls = 0
-            while (sourceFallbackAttempts < playerSettingsUiState.streamAutoPlayFallbackMaxSources) {
+            while (sourceFallbackAttempts < maxSources) {
                 val state = PlayerStreamsRepository.sourceState.value
                 val next = nextSourceFallbackCandidate(
                     streams = state.groups.flatMap { it.streams },
@@ -105,6 +122,8 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
                     triedKeys = sourceFallbackTriedKeys,
                     failedAddonId = failedAddonId,
                     failedInfoHash = failedInfoHash,
+                    userSwitched = userSwitched,
+                    failedQualityHeight = failedQualityHeight,
                 )
                 if (next == null) {
                     val searchDone = state.emptyStateReason != null || (!state.isAnyLoading && state.groups.isNotEmpty())
@@ -123,6 +142,8 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
                     else -> null
                 }
                 val url = playable?.playableDirectUrl
+                // The user picked another source or left meanwhile; that choice wins.
+                if (activeSourceUrl != failedUrl || activeVideoId != videoId) return@launch
                 if (playable == null || url.isNullOrBlank() || url == failedUrl) {
                     log.d { "Fallback source from ${next.addonName} has no playable link, trying the next one" }
                     continue
@@ -134,6 +155,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
         } finally {
             PlayerStreamsRepository.stopSourcesLoading()
         }
+        if (activeSourceUrl != failedUrl || activeVideoId != videoId) return@launch
         // The last source that failed may have been saved for reuse.
         removeFailedStreamFromCache()
         errorMessage = message
@@ -152,6 +174,8 @@ internal fun nextSourceFallbackCandidate(
     triedKeys: Set<String>,
     failedAddonId: String?,
     failedInfoHash: String?,
+    userSwitched: Boolean = false,
+    failedQualityHeight: Int = 0,
     installedAddonNames: Set<String> = AddonRepository.uiState.value.addons.enabledAddons().map { it.displayTitle }.toSet(),
     debridEnabled: Boolean = DebridSettingsRepository.snapshot().canResolvePlayableLinks,
     activeResolverProviderId: String? = DebridSettingsRepository.snapshot().activeResolverProviderId,
@@ -162,15 +186,36 @@ internal fun nextSourceFallbackCandidate(
             (failedInfoHash != null && stream.addonId == failedAddonId &&
                 stream.p2pInfoHash.equals(failedInfoHash, ignoreCase = true))
     }
-    return StreamAutoPlaySelector.evaluateAutoPlayStream(
+    val evaluation = StreamAutoPlaySelector.evaluateAutoPlayStream(
         streams = untried,
-        mode = settings.streamAutoPlayMode,
+        // After a user switch every untried link is a candidate, whatever the auto-play mode.
+        mode = if (userSwitched) StreamAutoPlayMode.FIRST_STREAM else settings.streamAutoPlayMode,
         regexPattern = settings.streamAutoPlayRegex,
-        source = settings.streamAutoPlaySource,
+        source = if (userSwitched) StreamAutoPlaySource.ALL_SOURCES else settings.streamAutoPlaySource,
         installedAddonNames = installedAddonNames,
-        selectedAddons = settings.streamAutoPlaySelectedAddons,
-        selectedPlugins = settings.streamAutoPlaySelectedPlugins,
+        selectedAddons = if (userSwitched) emptySet() else settings.streamAutoPlaySelectedAddons,
+        selectedPlugins = if (userSwitched) emptySet() else settings.streamAutoPlaySelectedPlugins,
         debridEnabled = debridEnabled,
         activeResolverProviderId = activeResolverProviderId,
-    ).readyStreams.firstOrNull()
+    )
+    val ranked = evaluation.readyStreams
+    if (!userSwitched) return ranked.firstOrNull()
+    // Same quality or same provider first (auto-play order kept within each group); PixelDrain
+    // links last because they fail with hotlink 403s.
+    return ranked.withIndex().sortedWith(
+        compareBy<IndexedValue<StreamItem>>(
+            { isPixelDrain(it.value) },
+            {
+                val sameProvider = failedAddonId != null && it.value.addonId == failedAddonId
+                val sameQuality = failedQualityHeight > 0 &&
+                    AutoPlayRanking.declaredHeight(it.value) == failedQualityHeight
+                if (sameProvider || sameQuality) 0 else 1
+            },
+            { it.index },
+        ),
+    ).firstOrNull()?.value
 }
+
+private fun isPixelDrain(stream: StreamItem): Boolean =
+    stream.playableDirectUrl?.contains("pixeldrain", ignoreCase = true) == true ||
+        stream.addonName.contains("pixeldrain", ignoreCase = true)

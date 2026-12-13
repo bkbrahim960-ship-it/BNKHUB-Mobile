@@ -237,6 +237,9 @@ internal class PlayerScreenRuntime(
     var pendingP2pSwitch by mutableStateOf<PendingPlayerP2pSwitch?>(null)
     var credentialRefreshJob by mutableStateOf<Job?>(null)
     var credentialRefreshAttemptedSourceUrl by mutableStateOf<String?>(null)
+    /** Sources already re-scraped once for a fresh link, kept across sources so a signed link that
+     *  fails for good (a new signature every scrape) cannot be refreshed in a loop. */
+    val credentialRefreshTriedSources = mutableSetOf<String>()
     /** URL opened from the reuse-last-link cache; it is refreshed after a playback error even without a token. */
     var linkCacheSourceUrl: String? = args.sourceUrl.takeIf { args.sourceFromLinkCache && it.isNotBlank() }
     /** URL picked by auto source selection; only this source falls back to the next match on failure. */
@@ -244,6 +247,8 @@ internal class PlayerScreenRuntime(
     var sourceFallbackAttempts by mutableStateOf(0)
     val sourceFallbackTriedKeys = mutableSetOf<String>()
     var sourceFallbackJob: Job? = null
+    /** URL the user switched to; a failure of it (or a fallback replacing it) tries other links. */
+    var userSwitchedSourceUrl: String? = null
 
     var showAudioModal by mutableStateOf(false)
     var showSubtitleModal by mutableStateOf(false)

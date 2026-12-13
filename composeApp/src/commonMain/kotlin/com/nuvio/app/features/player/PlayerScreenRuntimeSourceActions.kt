@@ -258,6 +258,12 @@ internal fun PlayerScreenRuntime.switchToP2pSourceStream(stream: StreamItem) {
     showSourcesPanel = false
     showQualityPanel = false
     controlsVisible = true
+    // A source the user picked falls back to the other links when it fails.
+    sourceFallbackJob?.cancel()
+    sourceFallbackAttempts = 0
+    sourceFallbackTriedKeys.clear()
+    sourceIdentityKey?.let(sourceFallbackTriedKeys::add)
+    userSwitchedSourceUrl = url
     PlayerStreamsRepository.pauseSearchForPlayback()
 }
 
