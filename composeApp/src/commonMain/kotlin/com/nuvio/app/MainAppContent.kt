@@ -327,8 +327,10 @@ internal fun MainAppContent(
     )
     var visiblePlayerEntries by remember { mutableIntStateOf(0) }
     var streamLandscapeLoadingVisible by remember(currentRoute) { mutableStateOf(false) }
+    val followDeviceOrientation by com.nuvio.app.features.settings.CinemaSettingsRepository
+        .followDeviceOrientation.collectAsStateWithLifecycle()
     if (currentRoute is PlayerRoute || visiblePlayerEntries > 0 || streamLandscapeLoadingVisible) {
-        LockPlayerToLandscape()
+        if (!followDeviceOrientation) LockPlayerToLandscape()
         HidePlayerSystemBars()
     }
     val p2pSettingsUiState by remember {

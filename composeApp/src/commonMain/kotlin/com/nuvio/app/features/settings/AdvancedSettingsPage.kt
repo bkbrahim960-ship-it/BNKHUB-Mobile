@@ -79,6 +79,15 @@ internal fun LazyListScope.advancedSettingsContent(
                     isTablet = isTablet,
                     onCheckedChange = CinemaSettingsRepository::setShowIntro,
                 )
+                SettingsGroupDivider(isTablet = isTablet)
+                val followDeviceOrientation by CinemaSettingsRepository.followDeviceOrientation.collectAsStateWithLifecycle()
+                SettingsSwitchRow(
+                    title = "Portrait player",
+                    description = "Do not force landscape when playback starts. The player follows your phone's rotation, so turn the phone sideways for full screen.",
+                    checked = followDeviceOrientation,
+                    isTablet = isTablet,
+                    onCheckedChange = CinemaSettingsRepository::setFollowDeviceOrientation,
+                )
             }
         }
     }
