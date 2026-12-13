@@ -779,7 +779,12 @@ internal fun StreamList(
             else -> {
                 filteredGroups.forEachIndexed { groupIndex, group ->
                     streamSection(
-                        sectionKey = streamSectionRenderKey(groupIndex = groupIndex, group = group),
+                        sectionKey = streamSectionRenderKey(
+                            // Stable per addon (not per position) so groups arriving or reordering
+                            // while results stream in keep their items instead of re-creating them.
+                            groupIndex = filteredGroups.take(groupIndex).count { it.addonId == group.addonId },
+                            group = group,
+                        ),
                         group = group,
                         showHeader = uiState.selectedFilter == null,
                         debridEnabled = debridEnabled,
@@ -843,25 +848,34 @@ private fun LazyListScope.streamSection(
     val sortedSources = streamsBySource.keys.sortedBy { it.lowercase() }
     val showSourceHeaders = sortedSources.size > 1
 
+    // Keys come from the stream itself, never from list positions, so a source or stream arriving
+    // earlier in the order does not re-key (and re-animate) every card after it.
+    val usedKeys = HashSet<String>()
     sortedSources.forEachIndexed { sourceIndex, sourceName ->
         val sourceStreams = streamsBySource[sourceName].orEmpty()
         if (showSourceHeaders) {
-            item(key = "source_${sectionKey}_$sourceIndex") {
+            item(key = "source_${sectionKey}_$sourceName") {
                 StreamSourceHeader(sourceName = sourceName)
             }
         }
 
-        itemsIndexed(
-            items = sourceStreams,
-            key = { index, stream ->
-                streamCardRenderKey(
-                    sectionKey = sectionKey,
-                    sourceIndex = sourceIndex,
-                    itemIndex = index,
-                    stream = stream,
-                )
-            },
-        ) { _, stream ->
+        val keyedStreams = sourceStreams.map { stream ->
+            var key = streamCardRenderKey(
+                sectionKey = sectionKey,
+                sourceIndex = 0,
+                itemIndex = 0,
+                stream = stream,
+            )
+            var duplicate = 1
+            while (!usedKeys.add(key)) {
+                key = "${streamCardRenderKey(sectionKey, 0, 0, stream)}#${duplicate++}"
+            }
+            key to stream
+        }
+        items(
+            items = keyedStreams,
+            key = { it.first },
+        ) { (_, stream) ->
             val isSelectable = stream.isSelectableForPlayback(debridEnabled)
             val isUnsupportedTorrentStream =
                 stream.needsLocalDebridResolve &&
@@ -905,10 +919,6 @@ internal fun streamCardRenderKey(
     stream: StreamItem,
 ): String = buildString {
     append(sectionKey)
-    append(':')
-    append(sourceIndex)
-    append(':')
-    append(itemIndex)
     append(':')
     append(stream.url ?: stream.infoHash ?: stream.clientResolve?.infoHash ?: stream.streamLabel)
     stream.externalUrl?.let {
