@@ -13,6 +13,12 @@ internal object AutoPlayRanking {
     private val retailRelease = Regex("""(?i)(?<![a-z0-9])(?:web[ ._-]?(?:dl|rip)|blu[ ._-]?ray|bd[ ._-]?rip)(?![a-z0-9])""")
     private const val MAX_AUTOPLAY_BITRATE_MBPS = 12.0
 
+    /**
+     * Provider the viewer last played from (saved with the watch progress). Auto-pick prefers it over the
+     * default provider priority so resuming and the next episode keep the same source when it has a match.
+     */
+    var preferredProviderName: String? = null
+
     private val SIZE_REGEX = Regex("""(\d+(?:[.,]\d+)?)\s*(GB|GiB|MB|MiB)\b""", RegexOption.IGNORE_CASE)
     private val HEVC = Regex("hevc|x265|h\\.?265", RegexOption.IGNORE_CASE)
     private val AV1 = Regex("\\bav1\\b", RegexOption.IGNORE_CASE)
@@ -176,6 +182,10 @@ internal object AutoPlayRanking {
         val ordered = kept.sortedWith(
             compareByDescending<Ranked> { if (playableHeight(it.stream) > 0) 1 else 0 }
                 .thenByDescending { SourceLanguage.tier(it.lang, preferredLanguage) }
+                .thenByDescending {
+                    val preferred = preferredProviderName
+                    if (preferred != null && it.stream.addonName.equals(preferred, ignoreCase = true)) 1 else 0
+                }
                 .thenByDescending { providerRank(it.stream.addonName) }
                 .thenByDescending { playableHeight(it.stream) }
                 .thenByDescending { if (isWebDlOrHls(it.stream)) 1 else 0 }

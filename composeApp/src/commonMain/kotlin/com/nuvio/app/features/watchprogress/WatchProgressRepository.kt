@@ -1386,6 +1386,10 @@ object WatchProgressRepository {
             isCompleted = isCompleted,
         ).normalizedCompletion()
 
+        session.providerName?.takeIf { it.isNotBlank() }?.let {
+            com.nuvio.app.features.streams.AutoPlayRanking.preferredProviderName = it
+        }
+
         if (targetProfileId != currentProfileId || ProfileRepository.activeProfileId != targetProfileId) {
             val resolvedEntry = resolveStoredProfileProgressIdentity(
                 profileId = targetProfileId,
