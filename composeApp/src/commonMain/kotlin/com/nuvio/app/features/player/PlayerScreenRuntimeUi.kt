@@ -840,6 +840,7 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
         sourceStreamsState = sourceStreamsState,
         contentTitle = title,
         activeEpisodeTitle = activeEpisodeTitle,
+        currentVideoHeight = playbackSnapshot.videoHeight.takeIf { !playbackSnapshot.isLoading } ?: 0,
         currentStream = PlayerCurrentStream(
             url = activeSourceUrl,
             name = activeStreamTitle,
