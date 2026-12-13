@@ -13,7 +13,9 @@ import androidx.media3.exoplayer.upstream.DefaultAllocator
 internal object NuvioExoPlayerPerformanceHelper {
     const val ALLOCATOR_SEGMENT_SIZE = 64 * 1024
     const val NATIVE_ARENA_CHUNK_SIZE = 64 * 1024
-    private const val BUFFER_FOR_PLAYBACK_MS = 2_500
+    // Short start buffer for a fast first frame; stalls still refill to 5 s (see the rebuffer values).
+    private const val BUFFER_FOR_PLAYBACK_MS = 1_000
+    private const val LOCAL_FILE_BUFFER_AFTER_REBUFFER_MS = 2_500
     private const val LOCAL_FILE_MIN_BUFFER_MS = 5_000
     private const val LOCAL_FILE_MAX_BUFFER_MS = 15_000
     private const val LOCAL_FILE_TARGET_BUFFER_MB = 48
@@ -136,7 +138,7 @@ internal object NuvioExoPlayerPerformanceHelper {
                 minBufferMs = LOCAL_FILE_MIN_BUFFER_MS,
                 maxBufferMs = LOCAL_FILE_MAX_BUFFER_MS,
                 bufferForPlaybackMs = BUFFER_FOR_PLAYBACK_MS,
-                bufferForPlaybackAfterRebufferMs = BUFFER_FOR_PLAYBACK_MS,
+                bufferForPlaybackAfterRebufferMs = LOCAL_FILE_BUFFER_AFTER_REBUFFER_MS,
                 backBufferMs = 0,
             )
         }
@@ -150,7 +152,7 @@ internal object NuvioExoPlayerPerformanceHelper {
                 LOCAL_FILE_MIN_BUFFER_MS,
                 LOCAL_FILE_MAX_BUFFER_MS,
                 BUFFER_FOR_PLAYBACK_MS,
-                BUFFER_FOR_PLAYBACK_MS,
+                LOCAL_FILE_BUFFER_AFTER_REBUFFER_MS,
             )
             .setPrioritizeTimeOverSizeThresholds(false)
             .setBackBuffer(0, false)

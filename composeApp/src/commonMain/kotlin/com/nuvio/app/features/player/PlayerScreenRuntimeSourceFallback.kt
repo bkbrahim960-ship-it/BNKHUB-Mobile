@@ -101,6 +101,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
     val season = activeSeasonNumber
     val episode = activeEpisodeNumber
     errorMessage = null
+    sourceFallbackFailedProvider = activeProviderName.takeIf { it.isNotBlank() }
     val failedQualityHeight = activeStream?.let { AutoPlayRanking.declaredHeight(it) } ?: 0
     NuvioToastController.show("Source failed, trying next…")
 

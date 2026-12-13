@@ -137,9 +137,11 @@ const val DEFAULT_SOURCE_FALLBACK_MAX_SOURCES = 6
 val SOURCE_FALLBACK_MAX_SOURCES_RANGE = 1..10
 
 /** How long a source may take to start before falling back treats it as failed, by default and the allowed range, in seconds. */
-const val DEFAULT_SOURCE_STARTUP_TIMEOUT_SECONDS = 15
+/** Lowered from 15; a saved 15 (the old default) is read as this value. */
+const val DEFAULT_SOURCE_STARTUP_TIMEOUT_SECONDS = 8
+const val LEGACY_SOURCE_STARTUP_TIMEOUT_SECONDS = 15
 val SOURCE_STARTUP_TIMEOUT_SECONDS_RANGE = 5..45
-const val SOURCE_STARTUP_TIMEOUT_SECONDS_STEP = 5
+const val SOURCE_STARTUP_TIMEOUT_SECONDS_STEP = 1
 
 /**
  * Falling back to the next matching source applies only while auto source selection picks the
@@ -424,6 +426,7 @@ object PlayerSettingsRepository {
             ?.coerceIn(SOURCE_FALLBACK_MAX_SOURCES_RANGE)
             ?: DEFAULT_SOURCE_FALLBACK_MAX_SOURCES
         streamAutoPlayFallbackStartupTimeoutSeconds = PlayerSettingsStorage.loadStreamAutoPlayFallbackStartupTimeoutSeconds()
+            ?.let { if (it == LEGACY_SOURCE_STARTUP_TIMEOUT_SECONDS) DEFAULT_SOURCE_STARTUP_TIMEOUT_SECONDS else it }
             ?.coerceIn(SOURCE_STARTUP_TIMEOUT_SECONDS_RANGE)
             ?: DEFAULT_SOURCE_STARTUP_TIMEOUT_SECONDS
         androidLibmpvVideoOutput = PlayerSettingsStorage.loadAndroidLibmpvVideoOutput()

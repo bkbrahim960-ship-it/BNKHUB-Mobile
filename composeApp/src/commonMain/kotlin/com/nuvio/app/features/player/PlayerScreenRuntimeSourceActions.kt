@@ -380,6 +380,7 @@ internal fun PlayerScreenRuntime.switchToSource(
     // A source the user picked falls back to the other links when it fails.
     sourceFallbackJob?.cancel()
     sourceFallbackAttempts = 0
+    sourceFallbackFailedProvider = null
     sourceFallbackTriedKeys.clear()
     sourceIdentityKey?.let(sourceFallbackTriedKeys::add)
     userSwitchedSourceUrl = url

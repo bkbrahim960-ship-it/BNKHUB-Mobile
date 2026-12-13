@@ -7,6 +7,9 @@ import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.player_loading_buffering
 import nuvio.composeapp.generated.resources.player_loading_building
 import nuvio.composeapp.generated.resources.player_loading_starting
+import nuvio.composeapp.generated.resources.player_loading_connecting
+import nuvio.composeapp.generated.resources.player_loading_failed_trying
+import nuvio.composeapp.generated.resources.player_loading_failed_next
 import nuvio.composeapp.generated.resources.player_loading_subtitles
 import nuvio.composeapp.generated.resources.player_loading_subtitles_from
 import nuvio.composeapp.generated.resources.player_loading_subtitles_progress
@@ -54,4 +57,29 @@ internal fun subtitleLoadingStatusMessage(progress: SubtitleLoadingProgress?): S
         progress.total,
     )
     else -> stringResource(Res.string.player_loading_subtitles_progress, progress.completed, progress.total)
+}
+
+/**
+ * The one short line under the loading spinner: "Connecting to X…", "X failed – trying Y…" after a
+ * fallback switch, or "Buffering…". [p2pMessage] wins over the connecting line for torrents.
+ */
+@Composable
+internal fun PlayerScreenRuntime.sourceStartupStatusMessage(p2pMessage: String?): String? {
+    val failed = sourceFallbackFailedProvider
+    if (sourceFallbackAttempts > 0 && !initialLoadCompleted && failed != null) {
+        val next = activeProviderName
+        return if (next.isNotBlank() && !next.equals(failed, ignoreCase = true)) {
+            stringResource(Res.string.player_loading_failed_trying, failed, next)
+        } else {
+            stringResource(Res.string.player_loading_failed_next, failed)
+        }
+    }
+    if (p2pMessage != null) return p2pMessage
+    val resource = playerLoadingStatusResource(true, playerController != null, playbackSnapshot) ?: return null
+    val provider = activeProviderName
+    return if (resource == Res.string.player_loading_buffering || provider.isBlank()) {
+        stringResource(resource)
+    } else {
+        stringResource(Res.string.player_loading_connecting, provider)
+    }
 }

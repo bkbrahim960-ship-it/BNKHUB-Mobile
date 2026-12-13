@@ -1772,6 +1772,9 @@
     <string name="player_loading_starting">Starting stream…</string>
     <string name="player_loading_trying_next_source">Source failed. Trying next source (%1$d)…</string>
     <string name="player_loading_buffering">Buffering…</string>
+    <string name="player_loading_connecting">Connecting to %1$s…</string>
+    <string name="player_loading_failed_trying">%1$s failed – trying %2$s…</string>
+    <string name="player_loading_failed_next">%1$s failed – trying next…</string>
     <string name="debrid_resolving_stream">Resolving debrid stream</string>
     <string name="youtube_resolving_stream">Loading YouTube video</string>
     <string name="youtube_resolution_failed">Could not load this YouTube video.</string>

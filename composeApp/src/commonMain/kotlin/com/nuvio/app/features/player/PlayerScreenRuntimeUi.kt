@@ -449,15 +449,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
             showPlaybackControls = controlsVisible || awaitingFirstFrame || bufferingNow,
             awaitingFirstFrame = awaitingFirstFrame,
             loadingMessage = if (playerSettingsUiState.showPlayerLoadingStatus && awaitingFirstFrame) {
-                if (sourceFallbackAttempts > 0) {
-                    stringResource(Res.string.player_loading_trying_next_source, sourceFallbackAttempts)
-                } else {
-                    initialLoadingMessage ?: playerLoadingStatusMessage(
-                        showStatus = true,
-                        controllerReady = playerController != null,
-                        snapshot = playbackSnapshot,
-                    )
-                }
+sourceStartupStatusMessage(initialLoadingMessage)
             } else null,
             onLockToggle = {
                 if (playerControlsLocked) unlockPlayerControls() else lockPlayerControls()
@@ -628,13 +620,7 @@ private fun BoxScope.RenderPlaybackOverlays(
         openingLoadingMessage = if (playerSettingsUiState.showPlayerLoadingStatus &&
             (activeSourceUrl.isNotBlank() || activeTorrentInfoHash != null)
         ) {
-            (if (sourceFallbackAttempts > 0 && !initialLoadCompleted) {
-                stringResource(Res.string.player_loading_trying_next_source, sourceFallbackAttempts)
-            } else null) ?: p2pInitialLoadingMessage ?: playerLoadingStatusMessage(
-                showStatus = true,
-                controllerReady = playerController != null,
-                snapshot = playbackSnapshot,
-            )
+sourceStartupStatusMessage(p2pInitialLoadingMessage)
         } else null,
         p2pInitialLoadingProgress = p2pInitialLoadingProgress,
         showP2pRebufferStats = showP2pRebufferStats,

@@ -245,6 +245,8 @@ internal class PlayerScreenRuntime(
     /** URL picked by auto source selection; only this source falls back to the next match on failure. */
     var autoSelectedSourceUrl: String? = args.sourceUrl.takeIf { args.sourceAutoSelected && it.isNotBlank() }
     var sourceFallbackAttempts by mutableStateOf(0)
+    /** Provider of the source that just failed, for the loading status line. */
+    var sourceFallbackFailedProvider by mutableStateOf<String?>(null)
     val sourceFallbackTriedKeys = mutableSetOf<String>()
     var sourceFallbackJob: Job? = null
     /** URL the user switched to; a failure of it (or a fallback replacing it) tries other links. */
