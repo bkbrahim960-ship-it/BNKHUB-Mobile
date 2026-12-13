@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -50,6 +51,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.Menu
+import com.nuvio.app.core.ui.MenuItem
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
 import nuvio.composeapp.generated.resources.Res
@@ -57,6 +60,7 @@ import nuvio.composeapp.generated.resources.addon_title
 import nuvio.composeapp.generated.resources.compose_player_built_in
 import nuvio.composeapp.generated.resources.compose_player_no_subtitles_found
 import nuvio.composeapp.generated.resources.compose_player_languages
+import nuvio.composeapp.generated.resources.compose_player_second_subtitle
 import nuvio.composeapp.generated.resources.compose_player_none
 import nuvio.composeapp.generated.resources.compose_player_always_show_subtitles
 import nuvio.composeapp.generated.resources.compose_player_style
@@ -79,6 +83,9 @@ fun SubtitleModal(
     subtitleDelayMs: Int,
     selectedAddonSubtitle: AddonSubtitle?,
     subtitleAutoSyncState: SubtitleAutoSyncUiState,
+    secondarySubtitleItems: List<PlayerControlSecondarySubtitleItem>? = null,
+    selectedSecondarySubtitleKey: String = "",
+    onSecondarySubtitleSelected: (String) -> Unit = {},
     onAlwaysShowSubtitlesChanged: (enabled: Boolean, languageKey: String?) -> Unit,
     onPreferredLanguagePicked: (languageKey: String) -> Unit,
     onBuiltInTrackSelected: (Int) -> Unit,
@@ -211,6 +218,15 @@ fun SubtitleModal(
                             }
                             onAlwaysShowSubtitlesChanged(enabled, language)
                         },
+                    )
+                }
+
+                if (secondarySubtitleItems != null) {
+                    SecondarySubtitleRow(
+                        items = secondarySubtitleItems,
+                        selectedKey = selectedSecondarySubtitleKey,
+                        onSelected = onSecondarySubtitleSelected,
+                        modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }
 
@@ -362,6 +378,65 @@ fun SubtitleModal(
                     .align(Alignment.BottomStart)
                     .offset(y = 40.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun SecondarySubtitleRow(
+    items: List<PlayerControlSecondarySubtitleItem>,
+    selectedKey: String,
+    onSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = MaterialTheme.nuvio
+    var expanded by remember { mutableStateOf(false) }
+    val offLabel = stringResource(Res.string.compose_player_none)
+    val currentLabel = items.firstOrNull { it.key == selectedKey }?.label ?: offLabel
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.compose_player_second_subtitle),
+            color = Color.White,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Box {
+            Text(
+                text = currentLabel,
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .widthIn(max = 280.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(tokens.colors.textPrimary.copy(alpha = 0.14f))
+                    .clickable { expanded = true }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+            Menu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                MenuItem(
+                    text = offLabel,
+                    selected = selectedKey.isBlank(),
+                    onClick = {
+                        expanded = false
+                        onSelected("")
+                    },
+                )
+                items.forEach { item ->
+                    MenuItem(
+                        text = item.label,
+                        selected = item.key == selectedKey,
+                        onClick = {
+                            expanded = false
+                            onSelected(item.key)
+                        },
+                    )
+                }
+            }
         }
     }
 }

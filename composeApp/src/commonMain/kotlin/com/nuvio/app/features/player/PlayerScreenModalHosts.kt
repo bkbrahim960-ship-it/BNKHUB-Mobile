@@ -49,6 +49,9 @@ internal fun PlayerScreenModalHosts(
     subtitleDelayMs: Int,
     selectedAddonSubtitle: AddonSubtitle?,
     subtitleAutoSyncState: SubtitleAutoSyncUiState,
+    secondarySubtitleItems: List<PlayerControlSecondarySubtitleItem>? = null,
+    selectedSecondarySubtitleKey: String = "",
+    onSecondarySubtitleSelected: (String) -> Unit = {},
     onBuiltInSubtitleTrackSelected: (Int) -> Unit,
     onAddonSubtitleSelected: (AddonSubtitle) -> Unit,
     onSubtitleStyleChanged: (SubtitleStyleState) -> Unit,
@@ -191,6 +194,9 @@ internal fun PlayerScreenModalHosts(
         onPreferredLanguagePicked = { languageKey ->
             PlayerSettingsRepository.setPreferredSubtitleLanguage(languageKey)
         },
+        secondarySubtitleItems = secondarySubtitleItems,
+        selectedSecondarySubtitleKey = selectedSecondarySubtitleKey,
+        onSecondarySubtitleSelected = onSecondarySubtitleSelected,
         onBuiltInTrackSelected = onBuiltInSubtitleTrackSelected,
         onAddonSubtitleSelected = onAddonSubtitleSelected,
         onStyleChanged = onSubtitleStyleChanged,

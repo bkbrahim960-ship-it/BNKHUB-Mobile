@@ -704,6 +704,17 @@ private fun ExoPlayerSurface(
         ).also { sidecarControllerRef = it }
     }
 
+    val secondarySubtitleController = remember(exoPlayer, coroutineScope, playerSourceKey) {
+        SecondarySubtitleController(
+            scope = coroutineScope,
+            getPlayer = { exoPlayer },
+            getSubtitleDelayMs = { latestSubtitleDelayMs.value },
+        )
+    }
+    DisposableEffect(secondarySubtitleController) {
+        onDispose { secondarySubtitleController.stop() }
+    }
+
     val autoSyncCoordinator = rememberAutoSyncCoordinator( // AutoSync hook
         scope = coroutineScope,
         player = exoPlayer,
@@ -1252,8 +1263,23 @@ private fun ExoPlayerSurface(
                     Log.d(TAG, "clearExternalSubtitleAndSelect: done, pending=$trackIndex position=$currentPosition")
                 }
 
+                override val supportsSecondarySubtitle: Boolean get() = true
+
+                // Media3 draws a single text track, so only addon subtitle files can be the second line.
+                override val supportsSecondaryBuiltInSubtitle: Boolean get() = false
+
+                override fun selectSecondarySubtitleTrack(index: Int) {
+                    secondarySubtitleController.stop()
+                }
+
+                override fun setSecondarySubtitleUri(url: String) {
+                    val headers = externalSubtitles.firstOrNull { it.url == url }?.headers.orEmpty()
+                    secondarySubtitleController.start(url, headers)
+                }
+
                 override fun applySubtitleStyle(style: SubtitleStyleState) {
                     currentSubtitleStyle = style
+                    secondarySubtitleController.applyStyle(style)
                     playerViewRef?.subtitleView?.setCues(subtitlePresenter.refresh())
                     playerViewRef?.applySubtitleStyle(style, pipVideoHeightPx)
                 }
@@ -1337,6 +1363,8 @@ private fun ExoPlayerSurface(
                     setShutterBackgroundColor(android.graphics.Color.BLACK)
                     playerViewRef = this
                     sidecarController.bindSubtitleView(this.subtitleView)
+                    secondarySubtitleController.bind(this)
+                    secondarySubtitleController.applyStyle(currentSubtitleStyle)
                     subtitleView?.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
                         val inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
                             context.findActivity()?.isInPictureInPictureMode == true
@@ -1363,6 +1391,7 @@ private fun ExoPlayerSurface(
                 playerView.resizeMode = resizeMode.toExoResizeMode()
                 playerViewRef = playerView
                 sidecarController.bindSubtitleView(playerView.subtitleView)
+                secondarySubtitleController.bind(playerView)
                 syncPlayerViewKeepScreenOn()
                 playerView.syncLibassOverlay(
                     player = exoPlayer,
@@ -1916,6 +1945,24 @@ private class NuvioLibmpvView(
     @Volatile
     private var latestSubtitleTracks: List<LibmpvTrack> = emptyList()
 
+    /** libmpv id of the addon file added as the second subtitle; hidden from the built-in track list. */
+    @Volatile
+    private var secondaryExternalSubtitleId: Int? = null
+
+    private fun libmpvSubtitleIds(): List<Int> {
+        val count = mpv.getPropertyString("track-list/count")?.toIntOrNull() ?: return emptyList()
+        return (0 until count).mapNotNull { index ->
+            if (mpv.getPropertyString("track-list/$index/type") != "sub") return@mapNotNull null
+            mpv.getPropertyString("track-list/$index/id")?.toIntOrNull()
+        }
+    }
+
+    private fun removeSecondaryExternalSubtitle() {
+        val id = secondaryExternalSubtitleId ?: return
+        secondaryExternalSubtitleId = null
+        runCatching { mpv.command("sub-remove", id.toString()) }
+    }
+
     var subtitleCues by mutableStateOf(StyledSubtitleCues())
         private set
     var subtitleStyle by mutableStateOf(SubtitleStyleState.DEFAULT)
@@ -2372,6 +2419,38 @@ private class NuvioLibmpvView(
                 executeMpv { mpv.command("sub-add", url, "select") }
             }
 
+            override val supportsSecondarySubtitle: Boolean get() = true
+
+            override fun selectSecondarySubtitleTrack(index: Int) {
+                executeMpv {
+                    removeSecondaryExternalSubtitle()
+                    if (index < 0) {
+                        mpv.setPropertyString("secondary-sid", "no")
+                    } else {
+                        latestSubtitleTracks.getOrNull(index)?.let { track ->
+                            mpv.setPropertyInt("secondary-sid", track.id)
+                        }
+                    }
+                }
+            }
+
+            override fun setSecondarySubtitleUri(url: String) {
+                executeMpv {
+                    removeSecondaryExternalSubtitle()
+                    val before = libmpvSubtitleIds()
+                    val mainSid = mpv.getPropertyString("sid")
+                    mpv.command("sub-add", url, "auto")
+                    val newId = libmpvSubtitleIds().firstOrNull { it !in before } ?: return@executeMpv
+                    secondaryExternalSubtitleId = newId
+                    mpv.setPropertyInt("secondary-sid", newId)
+                    // "auto" can pick the new file as the main subtitle when none was chosen; put the main line back.
+                    if (mpv.getPropertyString("sid")?.toIntOrNull() == newId) {
+                        mpv.setPropertyString("sid", mainSid?.takeIf { it.isNotBlank() } ?: "no")
+                    }
+                    latestSubtitleTracks = extractLibmpvTracks(context, type = "sub")
+                }
+            }
+
             override fun clearExternalSubtitle() {
                 executeMpv { mpv.setPropertyString("sid", "no") }
             }
@@ -2633,7 +2712,10 @@ private class NuvioLibmpvView(
     private fun extractLibmpvTracks(context: Context, type: String): List<LibmpvTrack> {
         val nodes = mpv.getPropertyNode("track-list")?.asArray()?.toList().orEmpty()
         return nodes
-            .filter { node -> node.nodeString("type") == type }
+            .filter { node ->
+                node.nodeString("type") == type &&
+                    !(type == "sub" && node.nodeInt("id") == secondaryExternalSubtitleId)
+            }
             .mapIndexedNotNull { index, node ->
                 val id = node.nodeInt("id") ?: return@mapIndexedNotNull null
                 val codec = node.nodeString("codec")

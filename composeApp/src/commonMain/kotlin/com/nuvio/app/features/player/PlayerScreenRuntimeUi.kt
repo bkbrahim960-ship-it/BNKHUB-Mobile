@@ -759,6 +759,13 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
         subtitleDelayMs = subtitleDelayMs,
         selectedAddonSubtitle = selectedAddonSubtitle,
         subtitleAutoSyncState = subtitleAutoSyncState,
+        secondarySubtitleItems = if (playerController?.supportsSecondarySubtitle == true) {
+            buildSecondarySubtitleItems()
+        } else {
+            null
+        },
+        selectedSecondarySubtitleKey = secondarySubtitleKey,
+        onSecondarySubtitleSelected = { key -> handleSecondarySubtitleSelection(key) },
         onBuiltInSubtitleTrackSelected = { index ->
             if (serverSubtitleTracks.isNotEmpty() && index >= 0) {
                 selectServerSubtitleTrack(index)
