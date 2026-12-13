@@ -220,9 +220,9 @@ object ProfileRepository {
         avatarId: String? = null,
         avatarUrl: String? = null,
         usesPrimaryAddons: Boolean = false,
-    ) {
+    ): Boolean {
         val existing = _state.value.profiles
-        val nextIndex = ((1..MAX_PROFILES).toSet() - existing.map { it.profileIndex }.toSet()).minOrNull() ?: return
+        val nextIndex = ((1..MAX_PROFILES).toSet() - existing.map { it.profileIndex }.toSet()).minOrNull() ?: return false
 
         val allPayloads = existing.map { profile ->
             ProfilePushPayload(
@@ -246,6 +246,13 @@ object ProfileRepository {
         )
 
         pushProfiles(allPayloads)
+        return _state.value.profiles.any { saved ->
+            saved.profileIndex == nextIndex && saved.name == name &&
+                saved.avatarColorHex.equals(avatarColorHex, ignoreCase = true) &&
+                saved.avatarId.orEmpty() == avatarId.orEmpty() &&
+                saved.avatarUrl.orEmpty() == avatarUrl.orEmpty() &&
+                saved.usesPrimaryAddons == usesPrimaryAddons
+        }
     }
 
     suspend fun updateProfile(
@@ -257,7 +264,7 @@ object ProfileRepository {
         profileBackgroundId: String? = null,
         profileBackgroundUrl: String? = null,
         usesPrimaryAddons: Boolean = false,
-    ) {
+    ): Boolean {
         val allPayloads = _state.value.profiles.map { profile ->
             if (profile.profileIndex == profileIndex) {
                 ProfilePushPayload(
@@ -286,6 +293,13 @@ object ProfileRepository {
         }
 
         pushProfiles(allPayloads)
+        return _state.value.profiles.any { saved ->
+            saved.profileIndex == profileIndex && saved.name == name &&
+                saved.avatarColorHex.equals(avatarColorHex, ignoreCase = true) &&
+                saved.avatarId.orEmpty() == avatarId.orEmpty() &&
+                saved.avatarUrl.orEmpty() == avatarUrl.orEmpty() &&
+                saved.usesPrimaryAddons == usesPrimaryAddons
+        }
     }
 
     suspend fun deleteProfile(profileIndex: Int) {

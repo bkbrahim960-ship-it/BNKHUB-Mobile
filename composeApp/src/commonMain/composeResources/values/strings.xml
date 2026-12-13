@@ -2647,4 +2647,6 @@
         <item quantity="one">%1$d episode</item>
         <item quantity="other">%1$d episodes</item>
     </plurals>
+    <string name="profile_avatar_save_failed">Could not confirm the profile changes. Try saving again.</string>
+    <string name="home_because_you_watched">Because you watched %1$s</string>
 </resources>
