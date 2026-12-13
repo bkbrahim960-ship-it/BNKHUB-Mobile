@@ -71,11 +71,15 @@ data class DownloadItem(
         }
 
     val logicalContentKey: String
-        get() = if (isEpisode) {
-            "${parentMetaId.trim()}|${seasonNumber ?: -1}|${episodeNumber ?: -1}"
-        } else {
-            "${parentMetaId.trim()}|movie"
-        }
+        get() = downloadContentKey(parentMetaId, parentMetaType, videoId, seasonNumber, episodeNumber)
+}
+
+internal fun downloadContentKey(
+    parentMetaId: String, parentMetaType: String, videoId: String, seasonNumber: Int?, episodeNumber: Int?,
+): String = when {
+    seasonNumber != null && episodeNumber != null -> "${parentMetaId.trim()}|$seasonNumber|$episodeNumber"
+    parentMetaType.equals("series", true) && videoId.isNotBlank() -> "${parentMetaId.trim()}|video|${videoId.trim()}"
+    else -> "${parentMetaId.trim()}|movie"
 }
 
 data class DownloadsUiState(

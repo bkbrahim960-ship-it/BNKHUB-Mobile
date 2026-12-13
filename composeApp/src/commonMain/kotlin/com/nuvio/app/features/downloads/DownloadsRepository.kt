@@ -81,6 +81,7 @@ object DownloadsRepository {
                 item.parentMetaId == normalizedParentMetaId &&
                     item.seasonNumber == null &&
                     item.episodeNumber == null &&
+                    (item.videoId == videoId?.trim() || !item.parentMetaType.equals("series", true)) &&
                     item.hasPlayableLocalFile()
             }
         }
@@ -138,7 +139,9 @@ object DownloadsRepository {
         }
 
         val now = DownloadsClock.nowEpochMs()
-        val logicalKey = buildLogicalKey(
+        val logicalKey = downloadContentKey(
+            parentMetaType = parentMetaType,
+            videoId = videoId,
             parentMetaId = parentMetaId,
             seasonNumber = seasonNumber,
             episodeNumber = episodeNumber,
@@ -517,16 +520,6 @@ private fun sanitizeResponseHeaders(headers: Map<String, String>?): Map<String, 
             }
         }
         .toMap()
-
-private fun buildLogicalKey(
-    parentMetaId: String,
-    seasonNumber: Int?,
-    episodeNumber: Int?,
-): String = if (seasonNumber != null && episodeNumber != null) {
-    "${parentMetaId.trim()}|$seasonNumber|$episodeNumber"
-} else {
-    "${parentMetaId.trim()}|movie"
-}
 
 private fun buildFileName(
     title: String,
