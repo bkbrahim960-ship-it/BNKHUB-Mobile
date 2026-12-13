@@ -79,11 +79,12 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
     val settings = playerSettingsUiState
     val failedUrl = activeSourceUrl
     if (failedUrl.isBlank()) return false
-    // A source the user picked falls back at any time; an auto-selected one only before playback starts.
+    // Only a source that failed before it ever played falls back; an error during playback shows the
+    // error and retry as before, so a brief network drop never throws away a working link.
+    if (initialLoadCompleted) return false
     val userSwitched = failedUrl == userSwitchedSourceUrl
     if (!userSwitched) {
         if (!settings.streamAutoPlayFallbackActive) return false
-        if (initialLoadCompleted) return false
         if (failedUrl != autoSelectedSourceUrl) return false
     }
     // Engine failover (tried first by the caller) has had its turn by the time this runs.
