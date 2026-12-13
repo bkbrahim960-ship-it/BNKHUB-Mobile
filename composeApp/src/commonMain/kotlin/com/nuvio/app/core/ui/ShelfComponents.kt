@@ -79,6 +79,8 @@ fun <T> NuvioShelfSection(
     ScreenActivityEffect(state) { active ->
         if (!active) state.stopScroll()
     }
+    // Built once per entries change, not on every recomposition of the shelf.
+    val keyedEntries = remember(entries, key) { key?.let { entries.withDuplicateSafeLazyKeys(it) } }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(tokens.spacing.controlGap + NuvioTokens.Space.s2),
@@ -97,9 +99,9 @@ fun <T> NuvioShelfSection(
             contentPadding = rowContentPadding.withVerticalBar(),
             horizontalArrangement = Arrangement.spacedBy(itemSpacing),
         ) {
-            if (key != null) {
+            if (keyedEntries != null) {
                 items(
-                    items = entries.withDuplicateSafeLazyKeys(key),
+                    items = keyedEntries,
                     key = { entry -> entry.lazyKey },
                 ) { keyedEntry ->
                     if (animatePlacement) {
