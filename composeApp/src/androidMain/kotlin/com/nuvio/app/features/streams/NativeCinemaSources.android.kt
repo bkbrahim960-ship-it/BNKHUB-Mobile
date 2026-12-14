@@ -22,7 +22,7 @@ actual object NativeCinemaSources {
     /** Priority order: Movy > HdHub > Wing > MovieBox > Hindmoviez > 4KHDHub > VegaMovies > HDhub4u > Movies4u > NetMovie > DesiFlix. */
     private val scrapers: List<CinemaScraper> by lazy {
         listOf(
-            MovyScraper(http), HdHubScraper(http), WingScraper(http), MovieBoxScraper(http),
+            MovyScraper(http), HdHubScraper(http), MovieBoxScraper(http),
             HindmoviezScraper(http), FourKHdHubScraper(http), VegaMoviesScraper(http),
             HdHub4uScraper(http), Movies4uScraper(http),
             NetMovieScraper(http),
