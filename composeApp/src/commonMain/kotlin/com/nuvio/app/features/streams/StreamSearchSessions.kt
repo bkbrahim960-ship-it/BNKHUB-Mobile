@@ -308,8 +308,9 @@ private fun CoroutineScope.launchStreamSearchTasks(
                     log.w(error) { "Native source failed: ${target.addonName}" }
                     null
                 }.orEmpty()
-                // Anime titles belong to the anime plugins.
-                val dropped = results.isNotEmpty() && anime?.await() == true
+                // Anime titles belong to the anime plugins (the native AnimeSalt source is the anime exception).
+                val dropped = results.isNotEmpty() && anime?.await() == true &&
+                    target.provider.id != "cinemaos-animesalt"
                 onCompletion(
                     StreamLoadCompletion.PluginScraper(
                         addonId = target.addonId,
