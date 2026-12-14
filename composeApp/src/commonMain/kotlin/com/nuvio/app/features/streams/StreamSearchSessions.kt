@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -294,7 +295,14 @@ private fun CoroutineScope.launchStreamSearchTasks(
             }
             // Every built-in source runs at the same time (as on desktop). Run one after another, playback starting on
             // the first good link cancelled the search before the later sources (4KHDHub, VegaMovies, ...) ever ran.
-            for (target in targets.nativeProviders) launch {
+            // Torrentio is the last resort: it runs only after every other built-in source finished with no links.
+            val (lastResort, regular) = targets.nativeProviders.partition { it.provider.id == TORRENTIO_NATIVE_ID }
+            val foundAny = java.util.concurrent.atomic.AtomicBoolean(false)
+            suspend fun runNative(target: NativeProviderTarget) {
+                if (target.provider.id == TORRENTIO_NATIVE_ID && foundAny.get()) {
+                    onCompletion(StreamLoadCompletion.PluginScraper(addonId = target.addonId, streams = emptyList(), error = null))
+                    return
+                }
                 val results = runCatchingUnlessCancelled {
                     withTimeoutOrNull(target.provider.budgetMs) {
                         NativeCinemaSources.fetch(
@@ -313,6 +321,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
                 // Anime titles belong to the anime plugins (the native AnimeSalt source is the anime exception).
                 val dropped = results.isNotEmpty() && anime?.await() == true &&
                     target.provider.id != "cinemaos-animesalt"
+                if (results.isNotEmpty() && !dropped) foundAny.set(true)
                 onCompletion(
                     StreamLoadCompletion.PluginScraper(
                         addonId = target.addonId,
@@ -327,6 +336,8 @@ private fun CoroutineScope.launchStreamSearchTasks(
                     ),
                 )
             }
+            regular.map { target -> launch { runNative(target) } }.joinAll()
+            lastResort.forEach { target -> runNative(target) }
         }
     }
 
@@ -398,3 +409,5 @@ internal fun StreamsUiState.withoutPendingGroups(): StreamsUiState {
         emptyStateReason = settled.toEmptyStateReason(anyLoading = false),
     )
 }
+
+private const val TORRENTIO_NATIVE_ID = "cinemaos-torrentio"
