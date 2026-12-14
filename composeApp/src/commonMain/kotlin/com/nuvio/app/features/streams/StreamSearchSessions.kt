@@ -279,8 +279,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
     }
 
     if (targets.nativeProviders.isNotEmpty()) {
-        // One provider after the other in priority order (Movy > HdHub > Wing > MovieBox > Hindmoviez > 4KHDHub > VegaMovies > HDhub4u > Movies4u), each result is
-        // reported as soon as it arrives so the best source can start while the rest still loads.
+        // Each result is reported as soon as it arrives so the best source can start while the rest still loads.
         launch {
             val tmdbId = runCatchingUnlessCancelled {
                 TmdbService.ensureTmdbId(
@@ -293,7 +292,9 @@ private fun CoroutineScope.launchStreamSearchTasks(
             } else {
                 null
             }
-            for (target in targets.nativeProviders) {
+            // Every built-in source runs at the same time (as on desktop). Run one after another, playback starting on
+            // the first good link cancelled the search before the later sources (4KHDHub, VegaMovies, ...) ever ran.
+            for (target in targets.nativeProviders) launch {
                 val results = runCatchingUnlessCancelled {
                     withTimeoutOrNull(target.provider.budgetMs) {
                         NativeCinemaSources.fetch(
@@ -308,6 +309,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
                     log.w(error) { "Native source failed: ${target.addonName}" }
                     null
                 }.orEmpty()
+                log.i { "Native source ${target.addonName}: ${results.size} links" }
                 // Anime titles belong to the anime plugins (the native AnimeSalt source is the anime exception).
                 val dropped = results.isNotEmpty() && anime?.await() == true &&
                     target.provider.id != "cinemaos-animesalt"
