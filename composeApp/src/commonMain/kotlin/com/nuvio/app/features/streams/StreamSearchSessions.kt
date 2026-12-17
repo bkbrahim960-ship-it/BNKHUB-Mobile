@@ -74,6 +74,12 @@ internal class StreamSearchTargets(
         }.joinToString("|")
 }
 
+internal const val STREAM_SEARCH_MAX_AGE_MS = 120_000L
+internal const val PLAYBACK_STREAM_SEARCH_MAX_AGE_MS = 60_000L
+
+internal fun StreamsUiState.hasFreshSearch(maxCompletedAgeMs: Long): Boolean =
+    isAnyLoading || searchCompletedAtMs?.let { epochMs() - it <= maxCompletedAgeMs } == true
+
 /**
  * Keeps source searches alive independently of the screens that show them, so the stream screen,
  * the player's sources panel and the next-episode search share one search per title and episode.
@@ -81,7 +87,6 @@ internal class StreamSearchTargets(
  * memory-only because addon links may expire.
  */
 internal object StreamSearchSessions {
-    private const val COMPLETED_TTL_MS = 15 * 60 * 1_000L
     private const val MAX_SESSIONS = 12
 
     private val log = Logger.withTag("StreamSearchSessions")
@@ -92,24 +97,25 @@ internal object StreamSearchSessions {
     private data class Progress(
         val completions: List<StreamLoadCompletion> = emptyList(),
         val isComplete: Boolean = false,
+        val completedAtMs: Long? = null,
     )
 
     private class Session(val totalTasks: Int) {
         val progress = MutableStateFlow(Progress())
         var job: Job? = null
-        var completedAtMs: Long? = null
-        var invalidated = false
     }
 
     /**
      * Emits every result of the search for [targets], first the ones that already arrived and
      * then new ones, and completes when the search ends. A new search starts only when none is
-     * held for the same request or [forceRefresh] is set.
+     * held for the same request, the held results are too old, or [forceRefresh] is set.
      */
     fun search(
         profileId: Int,
         targets: StreamSearchTargets,
         forceRefresh: Boolean,
+        maxCompletedAgeMs: Long = STREAM_SEARCH_MAX_AGE_MS,
+        onSearchCompleted: (Long?) -> Unit = {},
     ): Flow<StreamLoadCompletion> = flow {
         val key = StreamSearchKey(
             profileId = profileId,
@@ -119,7 +125,7 @@ internal object StreamSearchSessions {
             episode = targets.episode,
             sourceConfiguration = targets.sourceConfiguration,
         )
-        val session = acquire(key, targets, forceRefresh)
+        val session = acquire(key, targets, forceRefresh, maxCompletedAgeMs)
         var emitted = 0
         emitAll(
             session.progress.transformWhile { progress ->
@@ -130,6 +136,7 @@ internal object StreamSearchSessions {
                 !progress.isComplete
             },
         )
+        onSearchCompleted(session.progress.value.completedAtMs)
     }
 
     /** Drops every held search, for example after the source setup or the profile changed. */
@@ -138,12 +145,20 @@ internal object StreamSearchSessions {
         sessions.clear()
     }
 
-    private suspend fun acquire(key: StreamSearchKey, targets: StreamSearchTargets, forceRefresh: Boolean): Session {
+    private suspend fun acquire(
+        key: StreamSearchKey,
+        targets: StreamSearchTargets,
+        forceRefresh: Boolean,
+        maxCompletedAgeMs: Long,
+    ): Session {
         var created: Session? = null
         val selected = mutex.withLock {
+            val completedAtMs = sessions[key]?.progress?.value?.completedAtMs
+            val expired = completedAtMs != null &&
+                epochMs() - completedAtMs > maxCompletedAgeMs.coerceAtMost(STREAM_SEARCH_MAX_AGE_MS)
             removeExpiredLocked()
             removeObsoleteLocked(key)
-            if (forceRefresh) {
+            if (forceRefresh || expired) {
                 sessions.remove(key)?.cancel()
             } else {
                 sessions[key]?.let { existing ->
@@ -151,16 +166,17 @@ internal object StreamSearchSessions {
                     return@withLock existing
                 }
             }
+            val refreshLinks = forceRefresh || expired || maxCompletedAgeMs < STREAM_SEARCH_MAX_AGE_MS
             Session(targets.totalTasks).also { session ->
                 session.job = scope.launch(start = CoroutineStart.LAZY) {
                     try {
                         coroutineScope {
-                            launchStreamSearchTasks(targets, forceRefresh) { completion ->
+                            launchStreamSearchTasks(targets, refreshLinks) { completion ->
                                 session.progress.update { it.copy(completions = it.completions + completion) }
                             }
                         }
                     } finally {
-                        complete(key, session)
+                        withContext(NonCancellable) { complete(key, session) }
                     }
                 }
                 sessions[key] = session
@@ -172,19 +188,18 @@ internal object StreamSearchSessions {
         return selected
     }
 
-    private suspend fun complete(key: StreamSearchKey, session: Session) {
-        session.progress.update { it.copy(isComplete = true) }
-        if (session.invalidated) return
-        mutex.withLock {
-            if (sessions[key] !== session) return@withLock
-            val hasResults = session.progress.value.completions.any { completion ->
-                when (completion) {
-                    is StreamLoadCompletion.Addon -> completion.group.streams.isNotEmpty()
-                    is StreamLoadCompletion.PluginScraper -> completion.streams.isNotEmpty()
-                }
+    private suspend fun complete(key: StreamSearchKey, session: Session) = mutex.withLock {
+        if (sessions[key] !== session) return@withLock
+        val hasResults = session.progress.value.completions.any { completion ->
+            when (completion) {
+                is StreamLoadCompletion.Addon -> completion.group.streams.isNotEmpty()
+                is StreamLoadCompletion.PluginScraper -> completion.streams.isNotEmpty()
             }
-            if (hasResults) session.completedAtMs = epochMs() else sessions.remove(key)
         }
+        val completedAtMs = if (hasResults) epochMs() else null
+        session.progress.update { it.copy(isComplete = true, completedAtMs = completedAtMs) }
+        if (!hasResults) sessions.remove(key)
+        Unit
     }
 
     private fun removeExpiredLocked() {
@@ -192,8 +207,8 @@ internal object StreamSearchSessions {
         val iterator = sessions.entries.iterator()
         while (iterator.hasNext()) {
             val session = iterator.next().value
-            val completedAt = session.completedAtMs ?: continue
-            if (now - completedAt >= COMPLETED_TTL_MS) {
+            val completedAt = session.progress.value.completedAtMs ?: continue
+            if (now - completedAt > STREAM_SEARCH_MAX_AGE_MS) {
                 iterator.remove()
                 session.cancel()
             }
@@ -228,8 +243,7 @@ internal object StreamSearchSessions {
     }
 
     private fun Session.cancel() {
-        invalidated = true
-        progress.update { it.copy(isComplete = true) }
+        progress.update { it.copy(isComplete = true, completedAtMs = null) }
         job?.cancel()
     }
 }

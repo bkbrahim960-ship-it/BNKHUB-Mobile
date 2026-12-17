@@ -38,6 +38,9 @@ import com.nuvio.app.features.streams.StreamAutoPlayPolicy
 import com.nuvio.app.features.streams.StreamBehaviorHints
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamLaunchStore
+import com.nuvio.app.features.streams.PLAYBACK_STREAM_SEARCH_MAX_AGE_MS
+import com.nuvio.app.features.streams.STREAM_SEARCH_MAX_AGE_MS
+import com.nuvio.app.features.streams.hasFreshSearch
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
 import com.nuvio.app.features.streams.StreamsRepository
 import com.nuvio.app.features.streams.StreamsScreen
@@ -428,6 +431,7 @@ internal fun StreamDestination(
             season = launch.seasonNumber,
             episode = launch.episodeNumber,
             groups = streamsUiState.groups,
+            searchCompletedAtMs = streamsUiState.searchCompletedAtMs,
         )
     }
     val expectedStreamsRequestToken = StreamsRepository.requestToken(
@@ -448,11 +452,14 @@ internal fun StreamDestination(
         manualSelection = launch.manualSelection,
     )
     SideEffect { onLandscapeLoadingChanged(useLandscapeLoading) }
+    val searchMaxAgeMs = if (launch.fromContinueWatching) PLAYBACK_STREAM_SEARCH_MAX_AGE_MS else STREAM_SEARCH_MAX_AGE_MS
+    val hasFreshSearch = streamsUiState.hasFreshSearch(searchMaxAgeMs)
     var autoPlayHandled by rememberSaveable(launch.videoId, effectiveVideoId) { mutableStateOf(false) }
     LaunchedEffect(
         streamsUiState.autoPlayStream,
         streamsUiState.requestToken,
         expectedStreamsRequestToken,
+        hasFreshSearch,
         reuseHandled,
         launch.manualSelection,
     ) {
@@ -460,7 +467,9 @@ internal fun StreamDestination(
         if (launch.manualSelection) return@LaunchedEffect
         if (reuseNavigated) return@LaunchedEffect
         if (autoPlayHandled) return@LaunchedEffect
-        if (streamsUiState.requestToken != expectedStreamsRequestToken) return@LaunchedEffect
+        if (!streamsUiState.hasFreshSearch(searchMaxAgeMs) || streamsUiState.requestToken != expectedStreamsRequestToken) {
+            return@LaunchedEffect
+        }
         val selectedStream = streamsUiState.autoPlayStream ?: return@LaunchedEffect
         val stream = if (selectedStream.needsServerPreparation) {
             StreamsRepository.setOverlayVisible(true, getString(Res.string.player_loading_preparing))
@@ -607,7 +616,7 @@ internal fun StreamDestination(
         StreamAutoPlayPolicy.isEffectivelyEnabled(playerSettings) &&
         reuseHandled && !reuseNavigated && !autoPlayHandled && !autoPlayNavigationStarted &&
         pendingP2pStreamOpen == null &&
-        streamsUiState.requestToken == expectedStreamsRequestToken &&
+        hasFreshSearch && streamsUiState.requestToken == expectedStreamsRequestToken &&
         streamsUiState.autoPlayDecided &&
         !streamsUiState.isDirectAutoPlayFlow &&
         streamsUiState.autoPlayStream == null &&
@@ -889,6 +898,7 @@ internal fun StreamDestination(
             StreamsScreen(
                 showLoadingScreen = showLoadingScreen,
                 type = launch.type,
+                fromContinueWatching = launch.fromContinueWatching,
                 videoId = effectiveVideoId,
                 parentMetaId = launch.parentMetaId ?: effectiveVideoId,
                 parentMetaType = launch.parentMetaType ?: launch.type,

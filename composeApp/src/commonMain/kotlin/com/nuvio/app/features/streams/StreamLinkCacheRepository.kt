@@ -1,5 +1,6 @@
 package com.nuvio.app.features.streams
 
+import io.ktor.http.Url
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -67,6 +68,10 @@ object StreamLinkCacheRepository {
         streamDescription: String? = null,
         clearKeys: String? = null,
     ) {
+        if (url.isUnsafeForLinkReuse()) {
+            remove(contentKey)
+            return
+        }
         val entry = CachedStreamLink(
             url = url,
             streamName = streamName,
@@ -106,7 +111,7 @@ object StreamLinkCacheRepository {
             return null
         }
         val age = epochMs() - entry.cachedAtMs
-        if (entry.cachedAtMs <= 0L || age > maxAgeMs) {
+        if (entry.cachedAtMs <= 0L || age > maxAgeMs || entry.url.isUnsafeForLinkReuse()) {
             StreamLinkCacheStorage.removeEntry(hashedKey(contentKey))
             return null
         }
@@ -140,4 +145,19 @@ object StreamLinkCacheRepository {
         val hash = contentKey.fold(0L) { acc, c -> acc * 31 + c.code }.toULong()
         return "stream_link_$hash"
     }
+}
+
+private val expiringPlaybackHosts = setOf(
+    "r2.cloudflarestorage.com",
+    "pixeldrain.dev",
+    "pixeldrain.com",
+    "googleusercontent.com",
+)
+
+internal fun String.isUnsafeForLinkReuse(): Boolean {
+    val url = trim()
+    if (url.isEmpty()) return false
+    if (url.hasLikelyExpiringPlaybackCredentials()) return true
+    val host = runCatching { Url(url).host.trimEnd('.').lowercase() }.getOrNull() ?: return false
+    return expiringPlaybackHosts.any { host == it || host.endsWith(".$it") }
 }

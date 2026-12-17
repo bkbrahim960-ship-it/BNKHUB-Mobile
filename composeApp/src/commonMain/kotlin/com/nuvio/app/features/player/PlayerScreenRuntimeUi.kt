@@ -235,6 +235,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
 
         if (!playerSurfaceSourceUrl.isNullOrBlank()) {
             key(playbackKey, sourceRetryGeneration) {
+                val retryGeneration = sourceRetryGeneration
                 val active = remember { mutableStateOf(true) }
                 DisposableEffect(Unit) {
                     onDispose { active.value = false }
@@ -265,8 +266,10 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         }
                     },
                     onSnapshot = { snapshot ->
-                        if (!active.value || !updatePlaybackSnapshot(snapshot, playbackKey)) return@PlatformPlayerSurface
+                        if (!active.value || retryGeneration != sourceRetryGeneration || !updatePlaybackSnapshot(snapshot, playbackKey)) return@PlatformPlayerSurface
                         refreshAudioTracksIfChanged()
+                        if (isLivePlayback) liveSourceKey = sourcePlaybackKey
+                        if (snapshot.isPlaying && !snapshot.isLoading) playedSourceKey = sourcePlaybackKey
                         if (!snapshot.isLoading) initialLoadCompleted = true
                         if (snapshot.isEnded) {
                             shouldPlay = false
@@ -274,14 +277,17 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         }
                     },
                     onError = { message ->
-                        if (!active.value || playbackKey != activePlaybackKey) return@PlatformPlayerSurface
-                        if (message != null && tryRefreshExpiredLinkAfterError(message)) {
+                        if (!active.value || playbackKey != activePlaybackKey || retryGeneration != sourceRetryGeneration) return@PlatformPlayerSurface
+                        if (message != null && isRecoveringPlaybackSource && tryFallbackToNextSourceAfterError(message)) {
+                            return@PlatformPlayerSurface
+                        }
+                        if (message != null && !isRecoveringPlaybackSource && tryRefreshExpiredLinkAfterError(message)) {
                             return@PlatformPlayerSurface
                         }
                         if (message != null && maybeFailoverPlaybackEngine(resolvedAutoEngine)) {
                             return@PlatformPlayerSurface
                         }
-                        if (message != null && tryFallbackToNextSourceAfterError(message)) {
+                        if (message != null && !isRecoveringPlaybackSource && tryFallbackToNextSourceAfterError(message)) {
                             return@PlatformPlayerSurface
                         }
                         // Engine failover is decided here, driven by its own player setting;
