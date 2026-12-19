@@ -6,6 +6,7 @@ import com.nuvio.app.features.addons.fetchAddonResponseText
 import com.nuvio.app.features.sports.isSportsAddonManifest
 import com.nuvio.app.features.sports.sanitizeSportsStreams
 import com.nuvio.app.features.debrid.LocalDebridAvailabilityService
+import com.nuvio.app.features.player.isAnimeProviderName
 import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.plugins.pluginContentId
 import com.nuvio.app.features.servers.ServerStreamSource
@@ -248,6 +249,9 @@ internal object StreamSearchSessions {
     }
 }
 
+/** The built-in sources that answer for anime; every other built-in source is for movies and TV. */
+private val ANIME_NATIVE_IDS = setOf("cinemaos-animesalt", "cinemaos-anizone")
+
 /** Queries every addon, server and plugin scraper of [targets] in parallel and reports each result. */
 private fun CoroutineScope.launchStreamSearchTasks(
     targets: StreamSearchTargets,
@@ -303,7 +307,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
                 )
             }.getOrNull() ?: pluginContentId(targets.videoId, targets.season, targets.episode)
             val anime = if (tmdbId.all(Char::isDigit)) {
-                async { runCatchingUnlessCancelled { NativeCinemaSources.isAnimeTmdb(tmdbId) }.getOrDefault(false) }
+                async { runCatchingUnlessCancelled { NativeCinemaSources.isAnimeTmdb(tmdbId, targets.type) }.getOrDefault(false) }
             } else {
                 null
             }
@@ -314,6 +318,11 @@ private fun CoroutineScope.launchStreamSearchTasks(
             val foundAny = java.util.concurrent.atomic.AtomicBoolean(false)
             suspend fun runNative(target: NativeProviderTarget) {
                 if (target.provider.id == TORRENTIO_NATIVE_ID && foundAny.get()) {
+                    onCompletion(StreamLoadCompletion.PluginScraper(addonId = target.addonId, streams = emptyList(), error = null))
+                    return
+                }
+                // Anime titles belong to the anime sources: a movie / TV source is not even asked for one.
+                if (anime?.await() == true && target.provider.id !in ANIME_NATIVE_IDS) {
                     onCompletion(StreamLoadCompletion.PluginScraper(addonId = target.addonId, streams = emptyList(), error = null))
                     return
                 }
@@ -332,19 +341,12 @@ private fun CoroutineScope.launchStreamSearchTasks(
                     null
                 }.orEmpty()
                 log.i { "Native source ${target.addonName}: ${results.size} links" }
-                // Anime titles belong to the anime plugins (the native AnimeSalt source is the anime exception).
-                val dropped = results.isNotEmpty() && anime?.await() == true &&
-                    target.provider.id != "cinemaos-animesalt"
-                if (results.isNotEmpty() && !dropped) foundAny.set(true)
+                if (results.isNotEmpty()) foundAny.set(true)
                 onCompletion(
                     StreamLoadCompletion.PluginScraper(
                         addonId = target.addonId,
-                        streams = if (dropped) {
-                            emptyList()
-                        } else {
-                            results.map { result ->
-                                result.toNativeStreamItem(target.addonName, target.addonId)
-                            }
+                        streams = results.map { result ->
+                            result.toNativeStreamItem(target.addonName, target.addonId)
                         },
                         error = null,
                     ),
@@ -355,9 +357,28 @@ private fun CoroutineScope.launchStreamSearchTasks(
         }
     }
 
+    val contentId = pluginContentId(targets.videoId, targets.season, targets.episode)
+    // Only where the platform can tell (it has built-in sources); elsewhere the anime scrapers decide for themselves.
+    val animeCheck = if (!isAnimeVideoId(contentId) && NativeCinemaSources.providers().isNotEmpty() &&
+        targets.pluginProviderGroups.any { group -> group.scrapers.any { isAnimeProviderName(it.name) } }
+    ) {
+        async {
+            runCatchingUnlessCancelled {
+                val id = TmdbService.ensureTmdbId(videoId = contentId, mediaType = targets.type)
+                id != null && id.all(Char::isDigit) && NativeCinemaSources.isAnimeTmdb(id, targets.type)
+            }.getOrDefault(false)
+        }
+    } else {
+        null
+    }
     targets.pluginProviderGroups.forEach { providerGroup ->
         providerGroup.scrapers.forEach { scraper ->
             launch {
+                // Anime scrapers only answer for anime: kitsu / anilist ids, or TMDB titles that ARM maps to anime.
+                if (animeCheck != null && isAnimeProviderName(scraper.name) && !animeCheck.await()) {
+                    onCompletion(StreamLoadCompletion.PluginScraper(providerGroup.addonId, emptyList(), null))
+                    return@launch
+                }
                 val completion = PluginRepository.executeScraper(
                     scraper = scraper,
                     tmdbId = pluginContentId(
