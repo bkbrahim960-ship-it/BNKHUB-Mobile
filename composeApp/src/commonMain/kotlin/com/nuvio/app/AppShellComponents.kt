@@ -101,6 +101,7 @@ internal data class AppTabActions(
     val onDiscoverCalendarClick: (() -> Unit)? = null,
     val onProviderClick: ((com.nuvio.app.features.providers.StreamingProvider) -> Unit)? = null,
     val onCalendarClick: () -> Unit = {},
+    val onMusicClick: () -> Unit = {},
     val onMyShowsCalendarClick: () -> Unit = {},
     val onContinueWatchingClick: ((ContinueWatchingItem) -> Unit)? = null,
     val onContinueWatchingLongPress: ((ContinueWatchingItem) -> Unit)? = null,
@@ -173,6 +174,7 @@ internal fun AppTabHost(
                     onPosterClick = actions.onPosterClick,
                     onPosterLongClick = actions.onPosterLongClick,
                     onPlayUserChannel = actions.onPlayUserChannel,
+                    onMusicClick = actions.onMusicClick,
                 )
             }
 
