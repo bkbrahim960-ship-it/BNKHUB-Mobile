@@ -6,6 +6,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import com.nuvio.app.core.ui.NuvioToastController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
@@ -216,7 +217,7 @@ internal fun PlayerScreenRuntime.seekBy(offsetMs: Long) {
     lastManualSkipSeekPositions = fromMs to targetMs
     pendingSeekTarget = targetMs to TimeSource.Monotonic.markNow()
     // Use the accumulated target: the engine position can lag behind a preceding seek.
-    playerController?.seekTo(targetMs)
+    if (isPartySynced) playerController?.seekTo(targetMs) else sendSkipSeek(targetMs) { playerController?.seekTo(targetMs) }
     scheduleProgressSyncAfterSeek()
     publishPartyPlayback(positionMs = targetMs)
     controlsVisible = true
@@ -252,7 +253,7 @@ internal fun PlayerScreenRuntime.handleDoubleTapSeek(direction: PlayerSeekDirect
     val targetPositionMs = if (isPartyControlLocked) ownSeekTarget(requestedPositionMs) ?: return else requestedPositionMs
     accumulatedSeekState = nextState
     lastManualSkipSeekPositions = currentPositionMs to targetPositionMs
-    playerController?.seekTo(targetPositionMs)
+    sendSkipSeek(targetPositionMs) { playerController?.seekTo(targetPositionMs) }
     scheduleProgressSyncAfterSeek()
     publishPartyPlayback(positionMs = targetPositionMs)
     showSeekFeedback(direction, nextState.amountMs)
@@ -377,6 +378,7 @@ internal fun PlayerScreenRuntime.rememberSurfaceGestureCallbacks(): PlayerSurfac
                 requestedPositionMs
             }
             lastManualSkipSeekPositions = playbackSnapshot.positionMs to targetPositionMs
+            cancelSkipSeek()
             playerController?.seekTo(targetPositionMs)
             scheduleProgressSyncAfterSeek()
             publishPartyPlayback(positionMs = targetPositionMs)
@@ -385,3 +387,53 @@ internal fun PlayerScreenRuntime.rememberSurfaceGestureCallbacks(): PlayerSurfac
 }
 
 private val PendingSeekWindow = 1_500.milliseconds
+
+/** Presses closer together than this are one run of skips. */
+private val SkipRunWindow = 400.milliseconds
+
+/**
+ * Sends a skip to the player. The first press goes at once ([first]); presses right behind it only move the target,
+ * and one seek goes to where the run ended. A seek per press makes the decoder start over every time.
+ */
+private fun PlayerScreenRuntime.sendSkipSeek(targetMs: Long, first: () -> Unit) {
+    val inRun = lastSkipMark?.let { it.elapsedNow() < SkipRunWindow } == true
+    lastSkipMark = TimeSource.Monotonic.markNow()
+    skipSeekJob?.cancel()
+    skipSeekJob = null
+    if (!inRun) {
+        first()
+        return
+    }
+    skipSeekJob = scope.launch {
+        delay(SkipRunWindow)
+        skipSeekJob = null
+        playerController?.seekTo(targetMs)
+    }
+}
+
+/** Another jump (the seek bar, a chapter, a new source) replaces a run of skips still waiting. */
+internal fun PlayerScreenRuntime.cancelSkipSeek() {
+    skipSeekJob?.cancel()
+    skipSeekJob = null
+    lastSkipMark = null
+    pendingSeekTarget = null
+}
+
+private val SleepTimerSteps = listOf(0, 15, 30, 45, 60, 90)
+
+internal fun sleepTimerLabel(minutes: Int): String = if (minutes > 0) "Sleep ${minutes}m" else "Sleep off"
+
+/** Off, 15, 30, 45, 60, 90 minutes, off again. The video pauses when the time is up. */
+internal fun PlayerScreenRuntime.cycleSleepTimer() {
+    val minutes = SleepTimerSteps[(SleepTimerSteps.indexOf(sleepTimerMinutes) + 1) % SleepTimerSteps.size]
+    sleepTimerJob?.cancel()
+    sleepTimerMinutes = minutes
+    sleepTimerJob = if (minutes == 0) null else scope.launch {
+        delay(minutes * 60_000L)
+        sleepTimerMinutes = 0
+        sleepTimerJob = null
+        setPlaybackPlaying(false)
+        NuvioToastController.show("Sleep timer: paused")
+    }
+    showGestureMessage(sleepTimerLabel(minutes))
+}

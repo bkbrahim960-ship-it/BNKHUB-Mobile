@@ -14,6 +14,7 @@ import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.plugins.PluginsUiState
 import com.nuvio.app.features.servers.ServerStreams
+import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -78,6 +79,19 @@ object StreamsRepository {
         )
     }
 
+    /** Auto-pick starts from the source this title was last played from; a title never played has none. */
+    private fun preferLastPlayedProvider(videoId: String, parentMetaId: String?, season: Int?, episode: Int?) {
+        val titleId = parentMetaId ?: videoId
+        if (AutoPlayRanking.preferredProviderTitleId == titleId) return
+        val entry = runCatching {
+            WatchProgressRepository.progressForVideo(videoId, parentMetaId, season, episode)
+                ?.takeIf { !it.providerName.isNullOrBlank() }
+                ?: parentMetaId?.let(WatchProgressRepository::resumeEntryForSeries)
+        }.getOrNull()
+        AutoPlayRanking.preferredProviderTitleId = titleId
+        AutoPlayRanking.preferredProviderName = entry?.providerName?.takeIf { it.isNotBlank() }
+    }
+
     private fun load(
         type: String,
         videoId: String,
@@ -114,6 +128,7 @@ object StreamsRepository {
 
         activeRequestKey = requestKey
         activeJob?.cancel()
+        preferLastPlayedProvider(videoId, parentMetaId, season, episode)
         _uiState.value = StreamsUiState(requestToken = requestToken)
 
         PlayerSettingsRepository.ensureLoaded()

@@ -22,13 +22,16 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.Res
@@ -252,6 +255,29 @@ internal object StreamSearchSessions {
 /** The built-in sources that answer for anime; every other built-in source is for movies and TV. */
 private val ANIME_NATIVE_IDS = setOf("cinemaos-animesalt", "cinemaos-anizone")
 
+/**
+ * Asks a built-in source again when it found nothing while every source was being asked at once: slow sites run out
+ * of time in that crowd and others turn requests away. The second ask waits for the first round to end and only a
+ * few go out together, so they are not a crowd of their own.
+ */
+private class SecondAsk(sources: Int) {
+    private val firstRoundLeft = MutableStateFlow(sources)
+    private val turns = Semaphore(MAX_AT_ONCE)
+
+    fun finishedFirstRound() = firstRoundLeft.update { it - 1 }
+
+    suspend fun <T> ask(fetch: suspend () -> List<T>): List<T> {
+        withTimeoutOrNull(FIRST_ROUND_WAIT_MS) { firstRoundLeft.first { it <= 0 } }
+        return withTimeoutOrNull(LIMIT_MS) { turns.withPermit { fetch() } }.orEmpty()
+    }
+
+    private companion object {
+        const val MAX_AT_ONCE = 4
+        const val FIRST_ROUND_WAIT_MS = 10_000L
+        const val LIMIT_MS = 12_000L
+    }
+}
+
 /** Queries every addon, server and plugin scraper of [targets] in parallel and reports each result. */
 private fun CoroutineScope.launchStreamSearchTasks(
     targets: StreamSearchTargets,
@@ -316,6 +342,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
             // Torrentio is the last resort: it runs only after every other built-in source finished with no links.
             val (lastResort, regular) = targets.nativeProviders.partition { it.provider.id == TORRENTIO_NATIVE_ID }
             val foundAny = java.util.concurrent.atomic.AtomicBoolean(false)
+            val secondAsk = SecondAsk(regular.size)
             suspend fun runNative(target: NativeProviderTarget) {
                 if (target.provider.id == TORRENTIO_NATIVE_ID && foundAny.get()) {
                     onCompletion(StreamLoadCompletion.PluginScraper(addonId = target.addonId, streams = emptyList(), error = null))
@@ -323,23 +350,33 @@ private fun CoroutineScope.launchStreamSearchTasks(
                 }
                 // Anime titles belong to the anime sources: a movie / TV source is not even asked for one.
                 if (anime?.await() == true && target.provider.id !in ANIME_NATIVE_IDS) {
+                    secondAsk.finishedFirstRound()
                     onCompletion(StreamLoadCompletion.PluginScraper(addonId = target.addonId, streams = emptyList(), error = null))
                     return
                 }
-                val results = runCatchingUnlessCancelled {
-                    withTimeoutOrNull(target.provider.budgetMs) {
-                        NativeCinemaSources.fetch(
-                            providerId = target.provider.id,
-                            tmdbId = tmdbId,
-                            mediaType = targets.type,
-                            season = targets.season,
-                            episode = targets.episode,
-                        )
-                    }
-                }.getOrElse { error ->
-                    log.w(error) { "Native source failed: ${target.addonName}" }
-                    null
-                }.orEmpty()
+                suspend fun fetchLinks() = NativeCinemaSources.fetch(
+                    providerId = target.provider.id,
+                    tmdbId = tmdbId,
+                    mediaType = targets.type,
+                    season = targets.season,
+                    episode = targets.episode,
+                )
+                val firstResults = try {
+                    runCatchingUnlessCancelled {
+                        withTimeoutOrNull(target.provider.budgetMs) { fetchLinks() }
+                    }.getOrElse { error ->
+                        log.w(error) { "Native source failed: ${target.addonName}" }
+                        null
+                    }.orEmpty()
+                } finally {
+                    secondAsk.finishedFirstRound()
+                }
+                val results = if (firstResults.isNotEmpty() || target.provider.id == TORRENTIO_NATIVE_ID) {
+                    firstResults
+                } else {
+                    runCatchingUnlessCancelled { secondAsk.ask { fetchLinks() } }.getOrElse { emptyList() }
+                        .also { if (it.isNotEmpty()) log.i { "Native source ${target.addonName}: answered when asked again" } }
+                }
                 log.i { "Native source ${target.addonName}: ${results.size} links" }
                 if (results.isNotEmpty()) foundAny.set(true)
                 onCompletion(

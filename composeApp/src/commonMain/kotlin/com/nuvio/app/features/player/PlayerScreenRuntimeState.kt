@@ -272,6 +272,12 @@ internal class PlayerScreenRuntime(
     var partyAppInBackground = false
     var playbackSnapshotMark: TimeMark? = null
     var pendingSeekTarget: Pair<Long, TimeMark>? = null
+    /** The last press of a run of skips, and the seek waiting for that run to end. */
+    var lastSkipMark: TimeMark? = null
+    var skipSeekJob: Job? = null
+    /** Minutes the sleep timer was set to; 0 when it is off. */
+    var sleepTimerMinutes by mutableStateOf(0)
+    var sleepTimerJob: Job? = null
     var streamMediaInfo by mutableStateOf(PlayerMediaInfo())
     var playbackEngineOverride by mutableStateOf<AndroidPlaybackEngine?>(null)
     var engineFailoverTriggered by mutableStateOf(false)

@@ -100,6 +100,7 @@ jobs:
         run: |
           ./gradlew :composeApp:testAndroidHostTest \
             --tests '*StreamingBufferProfileTest' \
+            --tests '*AutoPlayRankingTest' \
             --tests '*AdaptiveStreamDownloadsTest' \
             --tests '*LoadingIndicatorTest' \
             --tests '*SettingsNavigationTest' \

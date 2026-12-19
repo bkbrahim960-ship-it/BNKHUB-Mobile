@@ -1388,6 +1388,7 @@ object WatchProgressRepository {
 
         session.providerName?.takeIf { it.isNotBlank() }?.let {
             com.nuvio.app.features.streams.AutoPlayRanking.preferredProviderName = it
+            com.nuvio.app.features.streams.AutoPlayRanking.preferredProviderTitleId = session.parentMetaId
         }
 
         if (targetProfileId != currentProfileId || ProfileRepository.activeProfileId != targetProfileId) {

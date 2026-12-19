@@ -142,6 +142,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         seekProgressSyncJob = null
         accumulatedSeekResetJob?.cancel()
         accumulatedSeekResetJob = null
+        cancelSkipSeek()
         accumulatedSeekState = null
         speedBoostRestoreSpeed = null
         preferredAudioSelectionApplied = false
