@@ -91,6 +91,7 @@ internal data class AppTabActions(
     val onCatalogClick: ((HomeCatalogSection) -> Unit)? = null,
     val onPosterClick: ((MetaPreview) -> Unit)? = null,
     val onPosterLongClick: ((MetaPreview) -> Unit)? = null,
+    val onPlayUserChannel: ((com.nuvio.app.features.sports.UserPlaylist, com.nuvio.app.features.sports.UserIptvChannel) -> Unit)? = null,
     val onLibraryPosterClick: ((LibraryItem) -> Unit)? = null,
     val onLibraryPosterLongClick: ((LibraryItem, LibrarySection) -> Unit)? = null,
     val onLibrarySectionViewAllClick: ((LibrarySection, LibrarySortOption) -> Unit)? = null,
@@ -171,6 +172,7 @@ internal fun AppTabHost(
                     onCatalogClick = actions.onCatalogClick,
                     onPosterClick = actions.onPosterClick,
                     onPosterLongClick = actions.onPosterLongClick,
+                    onPlayUserChannel = actions.onPlayUserChannel,
                 )
             }
 
