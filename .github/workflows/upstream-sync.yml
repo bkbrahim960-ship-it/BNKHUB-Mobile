@@ -37,7 +37,16 @@ jobs:
       - name: Publish upstream-mirror branch
         run: |
           set -e
-          git push origin "refs/remotes/upstream/cinemaos:refs/heads/upstream-mirror" --force
+          git checkout -B upstream-mirror refs/remotes/upstream/cinemaos
+          # The built-in GITHUB_TOKEN is not allowed to push workflow files,
+          # so upstream CI workflows are excluded from the mirror.
+          if [ -d .github/workflows ]; then
+            find .github/workflows -type f -delete
+            rmdir .github/workflows 2>/dev/null || true
+            git add -A .github
+            git commit -m "chore: exclude upstream CI workflows from mirror (token policy)" || true
+          fi
+          git push origin upstream-mirror --force
 
       - name: Publish tags
         run: |
@@ -48,6 +57,7 @@ jobs:
         id: detect
         run: |
           set -e
+          git checkout main
           if git merge-base main refs/remotes/upstream/cinemaos >/dev/null 2>&1; then
             echo "first=false" >> "$GITHUB_OUTPUT"
           else
@@ -66,6 +76,11 @@ jobs:
             git merge --abort || true
             echo "::error title=Upstream merge conflict::Automatic sync stopped: conflicts detected. Resolve manually in branch 'main'."
             exit 1
+          fi
+          if [ -d .github/workflows ]; then
+            find .github/workflows -type f ! -name 'upstream-sync.yml' -delete
+            git add -A .github/workflows
+            git commit -m "chore: exclude upstream CI workflows from mirror (token policy)" || true
           fi
 
       - name: Document sync in README (first run only)
