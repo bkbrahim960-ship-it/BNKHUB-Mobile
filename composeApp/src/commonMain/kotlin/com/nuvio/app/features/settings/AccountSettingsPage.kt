@@ -46,6 +46,7 @@ import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.core.ui.NuvioSurfaceCard
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.auth.AuthRequests
 import com.nuvio.app.features.cinemaos.CinemaOsAccount
 import com.nuvio.app.features.profiles.NuvioProfile
 import com.nuvio.app.features.profiles.ProfileAvatarView
@@ -55,6 +56,7 @@ import com.nuvio.app.features.profiles.ProfileSwitchRequests
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_cancel
+import nuvio.composeapp.generated.resources.compose_auth_sign_in
 import nuvio.composeapp.generated.resources.compose_settings_page_account
 import nuvio.composeapp.generated.resources.auth_account_deletion_failed
 import nuvio.composeapp.generated.resources.settings_account_delete_account
@@ -150,6 +152,16 @@ private fun AccountSettingsBody(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+
+            val isSignedInWithEmail =
+                (authState as? AuthState.Authenticated)?.isAnonymous == false
+            if (!isSignedInWithEmail) {
+                Spacer(modifier = Modifier.height(16.dp))
+                NuvioPrimaryButton(
+                    text = stringResource(Res.string.compose_auth_sign_in),
+                    onClick = { AuthRequests.request() },
+                )
             }
         }
 

@@ -40,10 +40,10 @@ internal object AppUpdaterRepository {
     suspend fun getLatestChannelUpdate(channel: UpdateChannel): Result<AppUpdate> = runCatching {
         val response = httpRequestRaw(
             method = "GET",
-            url = "https://api.github.com/repos/cinema-os/CinemaOS-Mobile/${releasePath(channel)}",
+            url = "https://api.github.com/repos/bkbrahim960-ship-it/BNKHUB-Mobile/${releasePath(channel)}",
             headers = mapOf(
                 "Accept" to "application/vnd.github+json",
-                "User-Agent" to "CinemaOS-Mobile",
+                "User-Agent" to "BNKHUB-Mobile",
             ),
             body = "",
         )

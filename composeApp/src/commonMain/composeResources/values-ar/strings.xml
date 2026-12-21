@@ -372,6 +372,10 @@
     <string name="compose_auth_terms_prefix">بإنشاء حساب، أوافق على</string>
     <string name="compose_auth_terms_link">الشروط</string>
     <string name="compose_auth_welcome_back">مرحبًا بعودتك</string>
+    <string name="auth_email_required">أدخل بريدك الإلكتروني</string>
+    <string name="auth_invalid_email">أدخل بريدًا إلكترونيًا صحيحًا</string>
+    <string name="auth_password_too_short">يجب أن تتكون كلمة المرور من 6 أحرف على الأقل</string>
+    <string name="auth_sign_up_success">تم إنشاء الحساب بنجاح! تحقق من بريدك الإلكتروني لتأكيد الحساب ثم سجّل الدخول.</string>
     <string name="server_menu_content_description">خيارات الخادم</string>
     <string name="server_menu_official">استخدام الخادم الرسمي</string>
     <string name="server_menu_custom">الاتصال بخادم مخصص</string>
@@ -1762,7 +1766,7 @@
     <string name="addon_already_installed">هذه الإضافة مثبتة بالفعل.</string>
     <string name="addon_invalid_url">أدخل رابط إضافة صالحًا</string>
     <string name="addon_load_manifest_failed">تعذر تحميل Manifest</string>
-    <string name="app_brand_name">CinemaOS</string>
+    <string name="app_brand_name">BNKHUB</string>
     <string name="auth_account_deletion_failed">فشل حذف الحساب</string>
     <string name="auth_sign_in_failed">فشل تسجيل الدخول</string>
     <string name="auth_sign_out_failed">فشل تسجيل الخروج</string>

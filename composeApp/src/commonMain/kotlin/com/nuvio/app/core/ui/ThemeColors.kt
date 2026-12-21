@@ -15,6 +15,9 @@ data class ThemeColorPalette(
     val background: Color = Color(0xFF0D0D0D),
     val backgroundElevated: Color = Color(0xFF1A1A1A),
     val backgroundCard: Color = Color(0xFF242424),
+    val surface: Color = backgroundElevated,
+    val surfaceVariant: Color = backgroundCard,
+    val divider: Color = Color(0xFF333333),
     /** Light palettes switch the Material scheme and text tokens to dark-on-light. */
     val isLight: Boolean = false,
 )
@@ -40,19 +43,29 @@ fun ThemeColorPalette.withReadableContent(): ThemeColorPalette = copy(
 
 object ThemeColors {
 
-    /** CinemaOS default: zinc and black surfaces with a white accent. */
-    val CinemaOs = ThemeColorPalette(
-        secondary = Color(0xFFFAFAFA),
-        secondaryVariant = Color(0xFFE4E4E7),
-        nativeAccentHex = "#FAFAFA",
-        onSecondary = Color(0xFF09090B),
-        onSecondaryVariant = Color(0xFF09090B),
-        focusRing = Color(0xFFFFFFFF),
-        focusBackground = Color(0xFF27272A),
-        background = Color(0xFF09090B),
-        backgroundElevated = Color(0xFF111113),
-        backgroundCard = Color(0xFF18181B),
+    /**
+     * BNKHUB default, mirrored from the TV app's `ThemeColors.Bnkhub`:
+     * magenta glow accent on deep black-violet surfaces.
+     */
+    val Bnkhub = ThemeColorPalette(
+        secondary = Color(0xFFD927BC),
+        secondaryVariant = Color(0xFF9E188B),
+        accentGradient = listOf(Color(0xFFB51F9E), Color(0xFFD927BC)),
+        nativeAccentHex = "#D927BC",
+        onSecondary = Color(0xFFFFFFFF),
+        onSecondaryVariant = Color(0xFFFFFFFF),
+        focusRing = Color(0xFFE84DD0),
+        focusBackground = Color(0xFF231326),
+        background = Color(0xFF08080C),
+        backgroundElevated = Color(0xFF101016),
+        backgroundCard = Color(0xFF16161D),
+        surface = Color(0xFF121218),
+        surfaceVariant = Color(0xFF1D1D26),
+        divider = Color(0xFF333333),
     )
+
+    /** Legacy alias kept for call sites that still reference the old default name. */
+    val CinemaOs: ThemeColorPalette get() = Bnkhub
 
     val Gold = ThemeColorPalette(
         secondary = Color(0xFFE8A91C),
@@ -218,9 +231,12 @@ object ThemeColors {
         onSecondaryVariant = Color(0xFFFAFAFA),
         focusRing = Color(0xFF18181B),
         focusBackground = Color(0xFFE4E4E7),
-        background = Color(0xFFF7F7F8),
+        background = Color(0xFFF4F5F8),
         backgroundElevated = Color(0xFFFFFFFF),
-        backgroundCard = Color(0xFFEDEDF0),
+        backgroundCard = Color(0xFFE9EBF0),
+        surface = Color(0xFFFFFFFF),
+        surfaceVariant = Color(0xFFE2E4EA),
+        divider = Color(0xFFCDD0D8),
         isLight = true,
     )
 
@@ -233,7 +249,7 @@ object ThemeColors {
         theme: AppTheme,
         customColors: CustomThemeColors,
     ): ThemeColorPalette = when (theme) {
-        AppTheme.CINEMAOS -> CinemaOs
+        AppTheme.CINEMAOS -> Bnkhub
         AppTheme.CUSTOM -> customColors.toColorPalette()
         AppTheme.GOLD -> Gold
         AppTheme.JADE -> Jade

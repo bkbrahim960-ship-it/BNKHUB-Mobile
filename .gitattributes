@@ -1,0 +1,57 @@
+# BNKHUB-Mobile customizations that must survive upstream (CinemaOS) sync merges.
+# Resolve conflicts on these files with "ours" (our BNKHUB version wins).
+# The merge driver needs to be enabled once per clone / CI runner:
+#   git config merge.ours.driver true
+# (the upstream-sync workflow configures it automatically before merging).
+
+# --- Branding assets: logo, wordmarks, app icons, splash ---
+composeApp/src/commonMain/composeResources/drawable/app_logo_wordmark*.png merge=ours
+composeApp/src/commonMain/composeResources/drawable/app_icon_*.png merge=ours
+composeApp/src/androidMain/res/mipmap-*/ic_launcher*.png merge=ours
+composeApp/src/androidMain/res/drawable-nodpi/*.png merge=ours
+composeApp/src/androidMain/res/drawable-nodpi/ic_splash_logo* merge=ours
+
+# --- Android resource colors / strings ---
+composeApp/src/androidMain/res/values/colors.xml merge=ours
+composeApp/src/androidMain/res/values/strings.xml merge=ours
+composeApp/src/androidMain/res/values-*/strings.xml merge=ours
+
+# --- Branding strings (all locales) ---
+composeApp/src/commonMain/composeResources/values/strings.xml merge=ours
+composeApp/src/commonMain/composeResources/values-*/strings.xml merge=ours
+
+# --- Theme / colors / tokens (aligned with BNKHUB TV palette) ---
+composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/ThemeColors.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Tokens.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Components.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/ThemeSettingsRepository.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AppIconResources.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AppBrandWordmark.kt merge=ours
+
+# --- Branding across screens: splash, sidebar, headers, Home, player ---
+composeApp/src/commonMain/kotlin/com/nuvio/app/CinemaOsSplash.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsScreen.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AccountSettingsPage.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/HomeScreen.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeUi.kt merge=ours
+
+# --- Supabase email/password auth (login/signup screens + gate) ---
+composeApp/src/commonMain/kotlin/com/nuvio/app/AppGate.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/AppGateController.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/core/auth/AuthRepository.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/auth/AuthRequests.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/auth/AuthScreen.kt merge=ours
+
+# --- In-app updater pointing to BNKHUB-Mobile GitHub releases ---
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdaterRepository.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdater.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdaterBanner.kt merge=ours
+
+# --- Build / release workflow (3 APKs, v1.0.0.<run>) ---
+.github/workflows/build-apk.yml merge=ours
+.github/workflows/upstream-sync.yml merge=ours
+androidApp/build.gradle.kts merge=ours
+
+# --- This protection file itself ---
+.gitattributes merge=ours

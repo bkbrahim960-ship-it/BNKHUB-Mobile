@@ -125,8 +125,9 @@ android {
         abi {
             isEnable = buildsReleaseApks
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-            isUniversalApk = false
+            // BNKHUB ships three release APKs: arm64-v8a, armeabi-v7a and a universal fallback.
+            include("armeabi-v7a", "arm64-v8a")
+            isUniversalApk = true
         }
     }
 

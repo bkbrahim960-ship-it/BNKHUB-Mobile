@@ -113,6 +113,19 @@ object AuthRepository {
         }
     }
 
+    /**
+     * Drops only the local anonymous session so the AuthScreen can be opened from an anonymous
+     * profile. Local profiles, library and watch progress are kept, and Supabase session updates
+     * are no longer skipped by the anonymous-user shortcut in [initialize].
+     */
+    fun leaveAnonymousSession() {
+        _error.value = null
+        if (AuthStorage.loadAnonymousUserId() != null) {
+            AuthStorage.clearAnonymousUserId()
+        }
+        _state.value = AuthState.Unauthenticated
+    }
+
     @OptIn(ExperimentalUuidApi::class)
     fun signInAnonymously() {
         _error.value = null

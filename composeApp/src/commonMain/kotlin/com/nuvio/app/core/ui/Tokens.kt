@@ -357,7 +357,7 @@ data class NuvioThemeTokens(
 )
 
 internal val LocalNuvioThemeTokens = staticCompositionLocalOf {
-    defaultNuvioThemeTokens(ThemeColors.CinemaOs, amoled = false, colorScheme = null)
+    defaultNuvioThemeTokens(ThemeColors.Bnkhub, amoled = false, colorScheme = null)
 }
 
 val MaterialTheme.nuvio: NuvioThemeTokens
@@ -372,14 +372,14 @@ internal fun defaultNuvioThemeTokens(
 ): NuvioThemeTokens {
     val background = if (amoled) Color.Black else palette.background
     val isLight = palette.isLight
-    val textPrimary = if (isLight) Color(0xFF111114) else Color(0xFFF5F7F8)
-    val textSecondary = if (isLight) Color(0xFF3F3F46) else Color(0xFFB8BEC5)
-    val textMuted = if (isLight) Color(0xFF52525B) else Color(0xFF969CA3)
-    val surface = palette.backgroundElevated
+    val textPrimary = if (isLight) Color(0xFF121216) else Color(0xFFFFFFFF)
+    val textSecondary = if (isLight) Color(0xFF4A4D57) else Color(0xFFB3B3B3)
+    val textMuted = if (isLight) Color(0xFF6E717C) else Color(0xFF808080)
+    val surface = palette.surface
     val surfaceCard = palette.backgroundCard
     val accent = palette.secondary
     val accentStrong = palette.secondaryVariant
-    val borderBase = if (isLight) Color(0xFFD4D4D8) else Color(0xFF252A2A)
+    val borderBase = palette.divider
     val borderSubtle = borderBase.copy(alpha = 0.55f)
     val borderDefault = borderBase
     val overlayScrim = Color.Black.copy(alpha = NuvioTokens.Opacity.overlayMedium)
@@ -389,7 +389,7 @@ internal fun defaultNuvioThemeTokens(
             background = background,
             backgroundAmoled = Color.Black,
             surface = surface,
-            surfaceElevated = surface,
+            surfaceElevated = palette.backgroundElevated,
             surfaceCard = surfaceCard,
             surfaceSheet = surface,
             surfaceDialog = surface,
@@ -407,13 +407,13 @@ internal fun defaultNuvioThemeTokens(
             focusBackground = palette.focusBackground,
             borderSubtle = borderSubtle,
             borderDefault = borderDefault,
-            borderStrong = if (isLight) Color(0xFFA1A1AA) else Color(0xFF3A4040),
+            borderStrong = if (isLight) Color(0xFFA1A1AA) else Color(0xFF4D4D4D),
             borderFocus = palette.focusRing,
             borderSelected = accent.copy(alpha = NuvioTokens.Opacity.strong),
-            success = Color(0xFF66BB6A),
-            warning = Color(0xFFFFC857),
-            danger = colorScheme?.error ?: Color(0xFFE36A8A),
-            info = Color(0xFF42A5F5),
+            success = Color(0xFF4CAF50),
+            warning = Color(0xFFFFB74D),
+            danger = colorScheme?.error ?: Color(0xFFCF6679),
+            info = Color(0xFF29B6F6),
             neutral = textMuted,
             overlayScrim = overlayScrim,
             overlayHover = (if (isLight) Color.Black else Color.White).copy(alpha = NuvioTokens.Opacity.hover),

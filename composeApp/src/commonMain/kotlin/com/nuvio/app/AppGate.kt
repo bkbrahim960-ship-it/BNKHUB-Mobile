@@ -38,6 +38,7 @@ import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.PlatformBackHandler
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.auth.AuthRequests
 import com.nuvio.app.features.auth.AuthScreen
 import com.nuvio.app.features.membership.MemberAccessRepository
 import com.nuvio.app.features.profiles.AvatarRepository
@@ -288,7 +289,7 @@ internal fun AppGate(
             if (creatingDefaultProfile) return
             creatingDefaultProfile = true
             gateScope.launch {
-                ProfileRepository.createProfile(name = "CinemaOS", avatarColorHex = "#1E88E5")
+                ProfileRepository.createProfile(name = "BNKHUB", avatarColorHex = "#D927BC")
                 ProfileRepository.state.value.profiles.firstOrNull()?.let {
                     selectProfile(it, sync = syncOnEnter)
                 }
@@ -328,6 +329,23 @@ internal fun AppGate(
         gateScreen = AppGateScreen.ProfileSelection.name
     }
 
+    // "Sign in" from screens without a direct callback (Home, Settings/Account).
+    LaunchedEffect(Unit) {
+        AuthRequests.requests.collect {
+            val currentAuth = AuthRepository.state.value
+            if (currentAuth is AuthState.Authenticated && !currentAuth.isAnonymous) {
+                return@collect
+            }
+            // Anonymous sessions skip Supabase sessionStatus updates, so release the anonymous
+            // id (keeping local profiles/data) before showing the email/password screen.
+            AuthRepository.leaveAnonymousSession()
+            autoSkipProfileSelection = false
+            profileSelectionLoading = false
+            profileSelectionTransitionActive = false
+            gateScreen = AppGateScreen.Auth.name
+        }
+    }
+
     // "Switch profile" from screens without a direct callback (Account page profile card).
     LaunchedEffect(Unit) {
         ProfileSwitchRequests.requests.collect {
@@ -363,8 +381,12 @@ internal fun AppGate(
                 if (allowCachedProfileAccess) {
                     enterProfileGate(cachedProfiles, syncOnEnter = false)
                 } else {
-                    // CinemaOS: skip the sign-in screen; use the local (anonymous) account.
-                    AuthRepository.signInAnonymously()
+                    // BNKHUB: show the Supabase email/password sign-in screen instead of
+                    // silently creating an anonymous account. "Continue Without Account"
+                    // on that screen still starts a local anonymous session.
+                    if (gateScreen != AppGateScreen.Auth.name) {
+                        gateScreen = AppGateScreen.Auth.name
+                    }
                 }
             }
             is AuthState.Authenticated -> {

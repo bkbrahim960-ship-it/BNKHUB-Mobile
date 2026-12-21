@@ -87,13 +87,19 @@ import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.DeviceLinkAuthRepository
 import com.nuvio.app.core.auth.DeviceLinkAuthState
 import com.nuvio.app.core.build.AppFeaturePolicy
+import androidx.compose.foundation.layout.aspectRatio
 import com.nuvio.app.features.settings.AppBrandWordmark
+import com.nuvio.app.features.settings.BnkhubWordmarkAspectRatio
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.auth_email_required
+import nuvio.composeapp.generated.resources.auth_invalid_email
+import nuvio.composeapp.generated.resources.auth_password_too_short
+import nuvio.composeapp.generated.resources.auth_sign_up_success
 import nuvio.composeapp.generated.resources.compose_auth_already_have_account
 import nuvio.composeapp.generated.resources.compose_auth_continue_without_account
 import nuvio.composeapp.generated.resources.compose_auth_create_account
@@ -112,19 +118,25 @@ import nuvio.composeapp.generated.resources.compose_auth_terms_prefix
 import nuvio.composeapp.generated.resources.compose_auth_welcome_back
 import org.jetbrains.compose.resources.stringResource
 
-internal val AuthTextPrimary = Color(0xFFF5F7F8)
-internal val AuthTextSecondary = Color(0xFF969CA3)
-private val AuthTextMuted = Color(0xFF6E7178)
-private val AuthPrimaryButtonBackground = Color(0xFFF5F5F5)
-private val AuthPrimaryButtonText = Color(0xFF111111)
-internal val AuthFieldBackground = Color.White.copy(alpha = 0.04f)
-private val AuthFieldBackgroundMobile = Color.White.copy(alpha = 0.035f)
+// BNKHUB palette mirrored from the TV app (ThemeColors.Bnkhub): white primary text,
+// neutral greys for secondary/muted copy, dark-violet fields and a magenta primary action.
+internal val AuthTextPrimary = Color(0xFFFFFFFF)
+internal val AuthTextSecondary = Color(0xFFB3B3B3)
+private val AuthTextMuted = Color(0xFF808080)
+private val AuthPrimaryButtonBackground = Color(0xFFD927BC)
+private val AuthPrimaryButtonText = Color.White
+internal val AuthFieldBackground = Color(0xFF181820)
+private val AuthFieldBackgroundMobile = Color(0xFF181820)
 internal val AuthFieldBorder = Color.White.copy(alpha = 0.08f)
-private val AuthPaneBackground = Color.White.copy(alpha = 0.022f)
+private val AuthPaneBackground = Color(0xFF101016).copy(alpha = 0.72f)
 private val AuthPaneBorder = Color.White.copy(alpha = 0.07f)
 private val AuthDividerColor = Color.White.copy(alpha = 0.10f)
 private val AuthSecondaryButtonBackground = Color.White.copy(alpha = 0.05f)
 private val AuthSecondaryButtonBorder = Color.White.copy(alpha = 0.09f)
+private val AuthSuccessColor = Color(0xFF4CAF50)
+private val AuthScreenBackground = Color(0xFF08080C)
+private const val MinPasswordLength = 6
+private val EmailPattern = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
 private data class AuthFormMetrics(
     val fieldHeight: Dp,
@@ -198,26 +210,55 @@ fun AuthScreen(
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var isLoading by rememberSaveable { mutableStateOf(false) }
+    var validationError by rememberSaveable { mutableStateOf<String?>(null) }
+    var authNotice by rememberSaveable { mutableStateOf<String?>(null) }
     var emailFieldBounds by remember { mutableStateOf<Rect?>(null) }
     var passwordFieldBounds by remember { mutableStateOf<Rect?>(null) }
     var showServerSheet by rememberSaveable { mutableStateOf(false) }
     var showOfficialServerDialog by rememberSaveable { mutableStateOf(false) }
+    val emailRequiredMessage = stringResource(Res.string.auth_email_required)
+    val invalidEmailMessage = stringResource(Res.string.auth_invalid_email)
+    val passwordTooShortMessage = stringResource(Res.string.auth_password_too_short)
+    val signUpSuccessMessage = stringResource(Res.string.auth_sign_up_success)
 
     fun submitAuth() {
-        if (email.isBlank() || password.length < 6 || isLoading) return
+        if (isLoading) return
+        val normalizedEmail = email.trim()
+        val localError = when {
+            normalizedEmail.isEmpty() -> emailRequiredMessage
+            !EmailPattern.matches(normalizedEmail) -> invalidEmailMessage
+            password.length < MinPasswordLength -> passwordTooShortMessage
+            else -> null
+        }
+        if (localError != null) {
+            validationError = localError
+            authNotice = null
+            return
+        }
+        validationError = null
+        authNotice = null
         DeviceLinkAuthRepository.cancel()
         isLoading = true
         focusManager.clearFocus(force = true)
+        val signingUp = isSignUp
         scope.launch {
-            if (isSignUp) AuthRepository.signUpWithEmail(email, password)
-            else AuthRepository.signInWithEmail(email, password)
+            val result = if (signingUp) {
+                AuthRepository.signUpWithEmail(normalizedEmail, password)
+            } else {
+                AuthRepository.signInWithEmail(normalizedEmail, password)
+            }
             isLoading = false
+            if (signingUp && result.isSuccess) {
+                authNotice = signUpSuccessMessage
+            }
         }
     }
 
     fun toggleAuthMode() {
         DeviceLinkAuthRepository.cancel()
         isSignUp = !isSignUp
+        validationError = null
+        authNotice = null
         AuthRepository.clearError()
     }
 
@@ -244,7 +285,7 @@ fun AuthScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(AuthScreenBackground)
             .pointerInput(emailFieldBounds, passwordFieldBounds) {
                 awaitEachGesture {
                     val down = awaitFirstDown(
@@ -285,7 +326,8 @@ fun AuthScreen(
                         password = password,
                         passwordVisible = passwordVisible,
                         isLoading = isLoading,
-                        authError = authError,
+                        authError = validationError ?: authError,
+                        authNotice = authNotice,
                         deviceLinkAuthState = deviceLinkAuthState,
                         deviceLinkEnabled = serverConnectionState.activeServer.capabilities.tvLogin,
                         formPaneWidth = if (compactLargeScreen) 460.dp else formPaneWidth,
@@ -295,10 +337,14 @@ fun AuthScreen(
                         scale = largeScale,
                         onEmailChange = {
                             email = it
+                            validationError = null
+                            authNotice = null
                             AuthRepository.clearError()
                         },
                         onPasswordChange = {
                             password = it
+                            validationError = null
+                            authNotice = null
                             AuthRepository.clearError()
                         },
                         onPasswordVisibilityToggle = { passwordVisible = !passwordVisible },
@@ -321,16 +367,21 @@ fun AuthScreen(
                         password = password,
                         passwordVisible = passwordVisible,
                         isLoading = isLoading,
-                        authError = authError,
+                        authError = validationError ?: authError,
+                        authNotice = authNotice,
                         deviceLinkAuthState = deviceLinkAuthState,
                         deviceLinkEnabled = serverConnectionState.activeServer.capabilities.tvLogin,
                         statusBarTop = statusBarTop,
                         onEmailChange = {
                             email = it
+                            validationError = null
+                            authNotice = null
                             AuthRepository.clearError()
                         },
                         onPasswordChange = {
                             password = it
+                            validationError = null
+                            authNotice = null
                             AuthRepository.clearError()
                         },
                         onPasswordVisibilityToggle = { passwordVisible = !passwordVisible },
@@ -419,6 +470,7 @@ private fun AuthMobileLayout(
     passwordVisible: Boolean,
     isLoading: Boolean,
     authError: String?,
+    authNotice: String?,
     deviceLinkAuthState: DeviceLinkAuthState,
     deviceLinkEnabled: Boolean,
     statusBarTop: Dp,
@@ -451,9 +503,9 @@ private fun AuthMobileLayout(
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            AuthBrandLockup(logoHeight = 38.dp)
+            AuthBrandLockup(logoHeight = 46.dp)
 
-            Spacer(modifier = Modifier.height(64.dp))
+            Spacer(modifier = Modifier.height(36.dp))
 
             AuthHeading(
                 isSignUp = isSignUp,
@@ -480,6 +532,7 @@ private fun AuthMobileLayout(
                 passwordVisible = passwordVisible,
                 isLoading = isLoading,
                 authError = authError,
+                authNotice = authNotice,
                 deviceLinkAuthState = deviceLinkAuthState,
                 deviceLinkEnabled = deviceLinkEnabled,
                 metrics = MobileAuthFormMetrics,
@@ -507,6 +560,7 @@ private fun AuthLargeLayout(
     passwordVisible: Boolean,
     isLoading: Boolean,
     authError: String?,
+    authNotice: String?,
     deviceLinkAuthState: DeviceLinkAuthState,
     deviceLinkEnabled: Boolean,
     formPaneWidth: Dp,
@@ -538,7 +592,9 @@ private fun AuthLargeLayout(
         ) {
             AppBrandWordmark(
                 contentDescription = null,
-                modifier = Modifier.height(60.dp * scale),
+                modifier = Modifier
+                    .height(86.dp * scale)
+                    .aspectRatio(BnkhubWordmarkAspectRatio),
             )
             Spacer(modifier = Modifier.height(32.dp * scale))
             Text(
@@ -609,6 +665,7 @@ private fun AuthLargeLayout(
                     passwordVisible = passwordVisible,
                     isLoading = isLoading,
                     authError = authError,
+                    authNotice = authNotice,
                     deviceLinkAuthState = deviceLinkAuthState,
                     deviceLinkEnabled = deviceLinkEnabled,
                     metrics = formMetrics,
@@ -638,7 +695,9 @@ private fun AuthBrandLockup(
     ) {
         AppBrandWordmark(
             contentDescription = null,
-            modifier = Modifier.height(logoHeight),
+            modifier = Modifier
+                .height(logoHeight)
+                .aspectRatio(BnkhubWordmarkAspectRatio),
         )
         Spacer(modifier = Modifier.height(14.dp))
         Text(
@@ -698,6 +757,7 @@ private fun AuthForm(
     passwordVisible: Boolean,
     isLoading: Boolean,
     authError: String?,
+    authNotice: String?,
     deviceLinkAuthState: DeviceLinkAuthState,
     deviceLinkEnabled: Boolean,
     metrics: AuthFormMetrics,
@@ -765,6 +825,19 @@ private fun AuthForm(
                     color = MaterialTheme.colorScheme.error,
                     fontSize = (13f * scale).sp,
                     lineHeight = (18f * scale).sp,
+                ),
+            )
+        }
+
+        authNotice?.let { noticeText ->
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = noticeText,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = AuthSuccessColor,
+                    fontSize = (13f * scale).sp,
+                    lineHeight = (18f * scale).sp,
+                    fontWeight = FontWeight.Medium,
                 ),
             )
         }
@@ -1148,23 +1221,23 @@ private fun Modifier.authGradientBackground(largeScreen: Boolean): Modifier = dr
     )
     val colorStops = if (largeScreen) {
         arrayOf(
-            0f to Color(0xFF21113B),
-            0.14f to Color(0xFF21113B),
-            0.26f to Color(0xFF1A0E2F),
-            0.36f to Color(0xFF130A23),
-            0.48f to Color(0xFF0A060F),
-            0.60f to Color(0xFF050408),
+            0f to Color(0xFF1B0B24),
+            0.14f to Color(0xFF1B0B24),
+            0.26f to Color(0xFF130818),
+            0.36f to Color(0xFF0C0410),
+            0.48f to Color(0xFF08080C),
+            0.60f to Color(0xFF050508),
             0.70f to Color.Black,
             1f to Color.Black,
         )
     } else {
         arrayOf(
-            0f to Color(0xFF21113B),
-            0.12f to Color(0xFF21113B),
-            0.24f to Color(0xFF1A0E2F),
-            0.34f to Color(0xFF130A23),
-            0.44f to Color(0xFF0A060F),
-            0.58f to Color(0xFF050408),
+            0f to Color(0xFF1B0B24),
+            0.12f to Color(0xFF1B0B24),
+            0.24f to Color(0xFF130818),
+            0.34f to Color(0xFF0C0410),
+            0.44f to Color(0xFF08080C),
+            0.58f to Color(0xFF050508),
             0.64f to Color.Black,
             1f to Color.Black,
         )

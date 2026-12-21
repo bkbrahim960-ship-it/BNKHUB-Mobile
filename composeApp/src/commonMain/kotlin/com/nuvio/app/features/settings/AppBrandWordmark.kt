@@ -1,48 +1,42 @@
 package com.nuvio.app.features.settings
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.Text
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.ContentScale
+import com.nuvio.app.core.ui.LocalAppTheme
+import org.jetbrains.compose.resources.painterResource
+
+/** Aspect ratio of the bundled BNKHUB wordmark artwork (765 x 513). */
+internal const val BnkhubWordmarkAspectRatio = 765f / 513f
 
 /**
- * CinemaOS text wordmark. Replaces the old Nuvio logo image; the `icon` parameter is kept only
- * so existing call sites keep compiling.
+ * BNKHUB brand wordmark. Renders the same transparent wordmark used by the TV app
+ * (white "BNK" + magenta "hub" arc) so every screen shows the shared brand logo.
  */
 @Composable
 internal fun AppBrandWordmark(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     @Suppress("UNUSED_PARAMETER") icon: AppIconOption? = null,
+    alpha: Float = 1f,
+    contentScale: ContentScale = ContentScale.Fit,
 ) {
-    Box(
-        modifier = modifier.then(
-            if (contentDescription != null) {
-                Modifier.semantics { this.contentDescription = contentDescription }
-            } else {
-                Modifier
-            },
-        ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = "CinemaOS",
-            color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 30.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = (-0.8).sp,
-            maxLines = 1,
-        )
+    val theme = LocalAppTheme.current
+    val resource = if (icon == null) {
+        theme.wordmarkResource(AppIconOption.ORIGINAL)
+    } else {
+        icon.wordmarkResource
     }
+    Image(
+        painter = painterResource(resource),
+        contentDescription = contentDescription,
+        modifier = modifier,
+        contentScale = contentScale,
+        alpha = alpha,
+    )
 }
 
-/** Upstream preloads its logo bitmap; CinemaOS uses a text wordmark so this is a no-op. */
+/** Brand wordmark is a bundled drawable; nothing to preload beyond the composition. */
 @Composable
 internal fun PreloadAppBrandWordmark() = Unit

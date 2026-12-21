@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +43,8 @@ import com.nuvio.app.features.p2p.formatP2pMegabytes
 import com.nuvio.app.features.p2p.formatP2pSpeed
 import com.nuvio.app.features.player.skip.internalSkipAction
 import com.nuvio.app.features.servers.ServerStreams
+import com.nuvio.app.features.settings.AppBrandWordmark
+import com.nuvio.app.features.settings.BnkhubWordmarkAspectRatio
 import com.nuvio.app.features.streams.streamAddonInstanceId
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
@@ -341,6 +344,18 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                 rating = metaUiState.meta?.let { it.imdbRating ?: it.tmdbRating },
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = 44.dp),
             )
+            // BNKHUB brand watermark in the player UI (hidden in picture-in-picture).
+            if (!isInPip) {
+                AppBrandWordmark(
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 20.dp, end = 28.dp)
+                        .height(28.dp)
+                        .aspectRatio(BnkhubWordmarkAspectRatio),
+                    alpha = 0.65f,
+                )
+            }
             // One owner for playback loading, independent of visible, hidden, locked or folded controls.
             val hasPlaybackSource = activeSourceUrl.isNotBlank() || activeTorrentInfoHash != null
             val awaitingInitialPlayback = !initialLoadCompleted && hasPlaybackSource

@@ -212,7 +212,7 @@ private fun AppUpdateBanner(
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "CinemaOS ${update.tag.removePrefix("v").let { "v$it" }}",
+                        text = "BNKHUB ${update.tag.removePrefix("v").let { "v$it" }}",
                         style = MaterialTheme.typography.titleSmall,
                         color = ink,
                         fontWeight = FontWeight.Bold,
@@ -245,7 +245,7 @@ private fun AppUpdateBanner(
                         Text(
                             text = when {
                                 state.downloadedApkPath != null -> stringResource(Res.string.action_install)
-                                AppUpdaterPlatform.isMetaQuest -> "Download from cinemaos.in/apps"
+                                AppUpdaterPlatform.isMetaQuest -> "Download from github.com/bkbrahim960-ship-it/BNKHUB-Mobile/releases"
                                 state.errorMessage != null -> stringResource(Res.string.action_retry)
                                 else -> stringResource(Res.string.action_update)
                             },

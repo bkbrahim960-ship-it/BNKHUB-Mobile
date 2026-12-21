@@ -27,7 +27,7 @@ import nuvio.composeapp.generated.resources.jetbrains_sans_semibold
 import org.jetbrains.compose.resources.Font
 
 val LocalAppTheme = staticCompositionLocalOf { AppTheme.CINEMAOS }
-val LocalThemePalette = staticCompositionLocalOf { ThemeColors.CinemaOs }
+val LocalThemePalette = staticCompositionLocalOf { ThemeColors.Bnkhub }
 
 val MaterialTheme.themePalette: ThemeColorPalette
     @Composable
@@ -40,7 +40,7 @@ val MaterialTheme.appTheme: AppTheme
     get() = LocalAppTheme.current
 
 private fun contentColorFor(background: Color): Color =
-    if (background.luminance() > 0.5f) Color(0xFF111111) else Color(0xFFF5F7F8)
+    if (background.luminance() > 0.5f) Color(0xFF121216) else Color(0xFFFFFFFF)
 
 private fun buildColorScheme(palette: ThemeColorPalette, amoled: Boolean = false) =
     if (palette.isLight) buildLightColorScheme(palette) else buildDarkColorScheme(palette, amoled)
@@ -49,18 +49,18 @@ private fun buildLightColorScheme(palette: ThemeColorPalette) = lightColorScheme
     primary = palette.secondary,
     onPrimary = palette.onSecondary,
     primaryContainer = palette.focusBackground,
-    onPrimaryContainer = Color(0xFF111111),
+    onPrimaryContainer = Color(0xFF121216),
     secondary = palette.secondaryVariant,
     onSecondary = palette.onSecondaryVariant,
     background = palette.background,
-    onBackground = Color(0xFF111114),
-    surface = palette.backgroundElevated,
-    onSurface = Color(0xFF111114),
-    surfaceVariant = palette.backgroundCard,
-    onSurfaceVariant = Color(0xFF52525B),
-    outline = Color(0xFFD4D4D8),
-    error = Color(0xFFB3261E),
-    onError = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF121216),
+    surface = palette.surface,
+    onSurface = Color(0xFF121216),
+    surfaceVariant = palette.surfaceVariant,
+    onSurfaceVariant = Color(0xFF4A4D57),
+    outline = palette.divider,
+    error = Color(0xFFCF6679),
+    onError = Color(0xFF1A0B0E),
 )
 
 private fun buildDarkColorScheme(palette: ThemeColorPalette, amoled: Boolean = false) = darkColorScheme(
@@ -71,14 +71,14 @@ private fun buildDarkColorScheme(palette: ThemeColorPalette, amoled: Boolean = f
     secondary = palette.secondaryVariant,
     onSecondary = palette.onSecondaryVariant,
     background = if (amoled) Color.Black else palette.background,
-    onBackground = Color(0xFFF5F7F8),
-    surface = palette.backgroundElevated,
-    onSurface = Color(0xFFF5F7F8),
-    surfaceVariant = palette.backgroundCard,
-    onSurfaceVariant = Color(0xFF969CA3),
-    outline = Color(0xFF252A2A),
-    error = Color(0xFFE36A8A),
-    onError = Color(0xFFFCE5EC),
+    onBackground = Color(0xFFFFFFFF),
+    surface = palette.surface,
+    onSurface = Color(0xFFFFFFFF),
+    surfaceVariant = palette.surfaceVariant,
+    onSurfaceVariant = Color(0xFFB3B3B3),
+    outline = palette.divider,
+    error = Color(0xFFCF6679),
+    onError = Color(0xFF1A0B0E),
 )
 
 private val JetBrainsSans: FontFamily

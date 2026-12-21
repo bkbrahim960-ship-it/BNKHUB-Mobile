@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -71,6 +72,8 @@ import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.nuvio.app.features.settings.AppBrandWordmark
+import com.nuvio.app.features.settings.BnkhubWordmarkAspectRatio
 import com.nuvio.app.navigation.LocalNativeNavigationBarHidden
 import com.nuvio.app.navigation.LocalUseNativeNavigation
 
@@ -151,10 +154,21 @@ fun NuvioScreenHeader(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(bottom = NuvioTokens.Space.s4),
-            horizontalArrangement = Arrangement.End,
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
-            content = actions,
-        )
+        ) {
+            AppBrandWordmark(
+                modifier = Modifier
+                    .height(24.dp)
+                    .aspectRatio(BnkhubWordmarkAspectRatio),
+                alpha = 0.92f,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s2),
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
+        }
         return
     }
     val resolvedTopPadding = topPadding ?: if (includeStatusBarPadding) statusBarTop else NuvioTokens.Space.none
@@ -202,6 +216,13 @@ fun NuvioScreenHeader(
                         textAlign = TextAlign.Start,
                     )
                 }
+                // BNKHUB wordmark shown in the header of every page that uses NuvioScreenHeader.
+                AppBrandWordmark(
+                    modifier = Modifier
+                        .height(24.dp)
+                        .aspectRatio(BnkhubWordmarkAspectRatio),
+                    alpha = 0.92f,
+                )
             }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s2),

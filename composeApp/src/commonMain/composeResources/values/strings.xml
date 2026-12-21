@@ -374,6 +374,10 @@
     <string name="compose_auth_terms_prefix">By signing up, I agree to the</string>
     <string name="compose_auth_terms_link">Terms</string>
     <string name="compose_auth_welcome_back">Welcome Back</string>
+    <string name="auth_email_required">Enter your email address</string>
+    <string name="auth_invalid_email">Enter a valid email address</string>
+    <string name="auth_password_too_short">Password must be at least 6 characters</string>
+    <string name="auth_sign_up_success">Account created successfully! Check your email to confirm your account, then sign in.</string>
     <string name="server_menu_content_description">Server options</string>
     <string name="server_menu_official">Use official server</string>
     <string name="server_menu_custom">Connect to custom server</string>
@@ -1488,7 +1492,7 @@
     <string name="theme_violet">Violet</string>
     <string name="theme_white">White</string>
     <string name="theme_light">Light</string>
-    <string name="theme_cinemaos">CinemaOS</string>
+    <string name="theme_cinemaos">BNKHUB Glow</string>
     <string name="theme_custom">Custom</string>
     <string name="custom_theme_title">Your custom gradient</string>
     <string name="custom_theme_subtitle">Choose three colors for your theme. Select a color to edit it.</string>
@@ -1833,11 +1837,11 @@
     <string name="addon_already_installed">That addon is already installed.</string>
     <string name="addon_invalid_url">Enter a valid addon URL</string>
     <string name="addon_load_manifest_failed">Unable to load manifest</string>
-    <string name="app_brand_name">CinemaOS</string>
+    <string name="app_brand_name">BNKHUB</string>
     <string name="auth_account_deletion_failed">Account deletion failed</string>
     <string name="auth_sign_in_failed">Sign-in failed</string>
     <string name="auth_sign_out_failed">Sign-out failed</string>
-    <string name="auth_notice_signed_out">You have been signed out of CinemaOS. Please sign in again.</string>
+    <string name="auth_notice_signed_out">You have been signed out of BNKHUB. Please sign in again.</string>
     <string name="auth_sign_up_failed">Sign-up failed</string>
     <string name="catalog_load_failed">Unable to load catalog items.</string>
     <string name="continue_watching_up_next">Next Up</string>

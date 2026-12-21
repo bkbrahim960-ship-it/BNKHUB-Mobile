@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -92,6 +93,7 @@ import com.nuvio.app.features.party.PartyRepository
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.isIos
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.app_brand_name
 import nuvio.composeapp.generated.resources.compose_settings_page_root
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -899,6 +901,15 @@ private fun TabletSettingsScreen(
                     .fillMaxSize()
                     .padding(top = topOffset),
             ) {
+                // BNKHUB wordmark pinned to the top of the tablet/large-screen settings sidebar.
+                AppBrandWordmark(
+                    contentDescription = stringResource(Res.string.app_brand_name),
+                    modifier = Modifier
+                        .padding(horizontal = 24.dp)
+                        .padding(bottom = 14.dp)
+                        .height(38.dp)
+                        .aspectRatio(BnkhubWordmarkAspectRatio),
+                )
                 Text(
                     text = stringResource(Res.string.compose_settings_page_root),
                     modifier = Modifier
