@@ -1,0 +1,65 @@
+package com.nuvio.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import com.nuvio.app.features.player.OpeningOverlay
+import com.nuvio.app.features.player.SourceSearchProgress
+import com.nuvio.app.features.player.subtitleLoadingStatusMessage
+import com.nuvio.app.features.streams.StreamLaunch
+import com.nuvio.app.features.streams.StreamsUiState
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.debrid_resolving_stream
+import nuvio.composeapp.generated.resources.player_loading_preparing
+import nuvio.composeapp.generated.resources.streams_fetching_from
+import nuvio.composeapp.generated.resources.streams_finding_source
+import nuvio.composeapp.generated.resources.streams_loading_subtitles
+import nuvio.composeapp.generated.resources.youtube_resolving_stream
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun StreamLoadingScreen(
+    launch: StreamLaunch,
+    state: StreamsUiState,
+    showStatus: Boolean,
+    resolvingDebridStream: Boolean,
+    resolvingYouTubeStream: Boolean = false,
+    onBack: () -> Unit,
+    preparingPlayback: Boolean = false,
+) {
+    // The sources run at the same time: one is named only when it is the last one still searching.
+    val currentFetcher = state.groups.singleOrNull { it.isLoading }?.addonName?.takeIf { it.isNotBlank() }
+    val searchProgress = if (showStatus && state.groups.size > 1) {
+        SourceSearchProgress(
+            segments = state.groups.map { group ->
+                when {
+                    group.streams.isNotEmpty() -> SourceSearchProgress.Segment.Found
+                    group.isLoading -> SourceSearchProgress.Segment.Searching
+                    else -> SourceSearchProgress.Segment.Empty
+                }
+            },
+            links = state.groups.sumOf { it.streams.size },
+        )
+    } else {
+        null
+    }
+    val message = when {
+        !showStatus -> null
+        resolvingDebridStream -> stringResource(Res.string.debrid_resolving_stream)
+        resolvingYouTubeStream -> stringResource(Res.string.youtube_resolving_stream)
+        preparingPlayback -> stringResource(Res.string.player_loading_preparing)
+        state.overlayMessage == stringResource(Res.string.streams_loading_subtitles) -> subtitleLoadingStatusMessage()
+        state.overlayMessage != null -> state.overlayMessage
+        state.autoPlayStream != null -> stringResource(Res.string.player_loading_preparing)
+        currentFetcher != null -> stringResource(Res.string.streams_fetching_from, currentFetcher)
+        else -> stringResource(Res.string.streams_finding_source)
+    }
+    OpeningOverlay(
+        artwork = launch.background ?: launch.poster,
+        logo = launch.logo,
+        title = launch.title,
+        onBack = onBack,
+        horizontalSafePadding = 0.dp,
+        message = message,
+        searchProgress = searchProgress,
+    )
+}
