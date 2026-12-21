@@ -16,7 +16,7 @@ data class CinemaScrapeRequest(
 interface CinemaScraper {
     val id: String
 
-    /** Display name, e.g. "CinemaOS · Movy". */
+    /** Display name, e.g. "BNKHUB · Movy". */
     val name: String
     val description: String
 

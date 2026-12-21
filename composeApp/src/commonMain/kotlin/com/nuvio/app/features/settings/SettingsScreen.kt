@@ -936,6 +936,11 @@ private fun TabletSettingsScreen(
                         },
                     )
                 }
+
+                Spacer(modifier = Modifier.weight(1f))
+                TabletSidebarAccountCard(
+                    onOpenAccount = { onPageChange(SettingsPage.Account) },
+                )
             }
         }
 

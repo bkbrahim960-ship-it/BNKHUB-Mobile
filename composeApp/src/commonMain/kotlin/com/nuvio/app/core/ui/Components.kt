@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -330,19 +331,20 @@ fun NuvioPrimaryButton(
     onClick: () -> Unit = {},
 ) {
     val tokens = MaterialTheme.nuvio
-    Button(
-        onClick = onClick,
+    val shape = tokens.shapes.button
+    // The button body is always the BNKHUB glossy purple glass, so its label is always white.
+    val contentColor = if (enabled) {
+        BnkhubGlass.OnPurple
+    } else {
+        BnkhubGlass.OnPurple.copy(alpha = 0.62f)
+    }
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(NuvioTokens.Space.s48 + NuvioTokens.Space.s4),
-        enabled = enabled,
-        shape = tokens.shapes.button,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = tokens.colors.accent,
-            contentColor = tokens.colors.onAccent,
-            disabledContainerColor = tokens.colors.accent.copy(alpha = tokens.opacity.disabled),
-            disabledContentColor = tokens.colors.onAccent.copy(alpha = tokens.opacity.disabled),
-        ),
+            .height(NuvioTokens.Space.s48 + NuvioTokens.Space.s4)
+            .bnkhubGlass(shape = shape, enabled = enabled)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(
             targetState = text,
@@ -352,6 +354,7 @@ fun NuvioPrimaryButton(
             Text(
                 text = animatedText,
                 style = MaterialTheme.typography.titleMedium,
+                color = contentColor,
                 textAlign = TextAlign.Center,
             )
         }

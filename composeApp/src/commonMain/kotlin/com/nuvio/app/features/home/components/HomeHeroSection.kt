@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -341,17 +342,28 @@ fun HomeHeroSection(
                         Row(
                             modifier = Modifier
                                 .height(44.dp)
+                                .shadow(
+                                    elevation = 10.dp,
+                                    shape = RoundedCornerShape(50),
+                                    clip = false,
+                                    ambientColor = Color.White.copy(alpha = 0.45f),
+                                    spotColor = Color.White.copy(alpha = 0.55f),
+                                )
                                 .clip(RoundedCornerShape(50))
-                                .background(MaterialTheme.colorScheme.primary)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.White, Color(0xFFF4F1F8)),
+                                    ),
+                                )
                                 .clickable(enabled = onItemClick != null) { onItemClick?.invoke(currentItem) }
                                 .padding(horizontal = 22.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color(0xFF0B0B10), modifier = Modifier.size(20.dp))
                             Text(
                                 text = stringResource(Res.string.action_play),
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = Color(0xFF0B0B10),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -398,8 +410,29 @@ fun HomeHeroSection(
                                                 )
                                             }
                                         }
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary)
+                                        .then(
+                                            if (activeFraction > 0.01f) {
+                                                Modifier.shadow(
+                                                    elevation = 7.dp * activeFraction,
+                                                    shape = RoundedCornerShape(50),
+                                                    clip = false,
+                                                    ambientColor = com.nuvio.app.core.ui.BnkhubGlass.Purple,
+                                                    spotColor = com.nuvio.app.core.ui.BnkhubGlass.Purple,
+                                                )
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .clip(RoundedCornerShape(50))
+                                        .background(
+                                            brush = Brush.horizontalGradient(
+                                                listOf(
+                                                    com.nuvio.app.core.ui.BnkhubGlass.PurpleBright,
+                                                    com.nuvio.app.core.ui.BnkhubGlass.Purple,
+                                                    com.nuvio.app.core.ui.BnkhubGlass.PurpleDeep,
+                                                ),
+                                            ),
+                                        )
                                         .graphicsLayer {
                                             alpha = 0.3f + (0.7f * activeFraction)
                                         }

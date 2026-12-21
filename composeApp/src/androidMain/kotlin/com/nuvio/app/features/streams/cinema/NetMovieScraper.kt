@@ -18,7 +18,7 @@ import org.json.JSONObject
  */
 class NetMovieScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-netmovie"
-    override val name = "CinemaOS · NetMovie"
+    override val name = "BNKHUB · NetMovie"
     override val description = "NetMovie multi-language HLS (Hindi / English / Russian dubs)"
     override val budgetMs = 24_000L
 

@@ -4,6 +4,8 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -46,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.AppIconResource
 import com.nuvio.app.core.ui.appIconPainter
 import com.nuvio.app.core.ui.backdropControlColor
+import com.nuvio.app.core.ui.bnkhubGlass
+import com.nuvio.app.core.ui.bnkhubWhitePurpleTouch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
 import nuvio.composeapp.generated.resources.details_actions_menu_label
@@ -105,32 +112,44 @@ fun DetailActionButtons(
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
+            Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(buttonHeight),
-                shape = playShape,
-                color = if (playEnabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (playEnabled) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                    .height(buttonHeight)
+                    .then(
+                        if (playEnabled) {
+                            Modifier
+                                .bnkhubWhitePurpleTouch(playShape, glowRadius = 14.dp)
+                                .combinedClickable(
+                                    enabled = true,
+                                    onClick = { onPlayClick() },
+                                    onLongClick = onPlayLongClick,
+                                    role = Role.Button,
+                                )
+                        } else {
+                            Modifier
+                                .clip(playShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant, playShape)
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .combinedClickable(
-                            enabled = playEnabled,
-                            onClick = {
-                                onPlayClick()
-                            },
-                            onLongClick = onPlayLongClick,
-                            role = Role.Button,
-                        )
                         .height(buttonHeight),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val playTint = if (playEnabled) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    }
                     Icon(
                         painter = playPainter,
                         contentDescription = null,
+                        tint = playTint,
                         modifier = Modifier.size(if (isTablet) 20.dp else 18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -140,6 +159,11 @@ fun DetailActionButtons(
                             MaterialTheme.typography.titleMedium
                         } else {
                             MaterialTheme.typography.titleSmall
+                        },
+                        color = if (playEnabled) {
+                            Color(0xFF170B1D)
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -203,39 +227,38 @@ fun DetailActionButtons(
             }
 
             if (hasSecondaryActions) {
-                Surface(
-                    modifier = Modifier.size(iconButtonSize),
-                    shape = CircleShape,
-                    color = if (actionsExpanded) {
-                        MaterialTheme.colorScheme.onBackground
-                    } else {
-                        backdropControlColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f))
-                    },
-                    contentColor = if (actionsExpanded) {
-                        MaterialTheme.colorScheme.background
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(iconButtonSize)
-                            .clickable(role = Role.Button) {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                actionsExpanded = !actionsExpanded
+                Box(
+                    modifier = Modifier
+                        .size(iconButtonSize)
+                        .then(
+                            if (actionsExpanded) {
+                                Modifier.bnkhubGlass(CircleShape, glowRadius = 10.dp)
+                            } else {
+                                Modifier
+                                    .shadow(6.dp, CircleShape, clip = false)
+                                    .clip(CircleShape)
+                                    .background(
+                                        backdropControlColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f)),
+                                        CircleShape,
+                                    )
                             },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreHoriz,
-                            contentDescription = actionsMenuLabel,
-                            modifier = Modifier
-                                .size(24.dp)
-                                .graphicsLayer {
-                                    rotationZ = 90f * menuProgress
-                                },
                         )
-                    }
+                        .clickable(role = Role.Button) {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            actionsExpanded = !actionsExpanded
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreHoriz,
+                        contentDescription = actionsMenuLabel,
+                        tint = if (actionsExpanded) Color.White else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .graphicsLayer {
+                                rotationZ = 90f * menuProgress
+                            },
+                    )
                 }
             }
         }
@@ -307,44 +330,40 @@ private fun DetailIconAction(
     size: Dp,
     onLongClick: (() -> Unit)? = null,
 ) {
-    Surface(
-        modifier = modifier.graphicsLayer {
-            alpha = progress
-            scaleX = 0.86f + (0.14f * progress)
-            scaleY = 0.86f + (0.14f * progress)
-        },
-        shape = CircleShape,
-        color = if (active) {
-            MaterialTheme.colorScheme.onBackground
-        } else {
-            backdropControlColor(MaterialTheme.colorScheme.surfaceVariant)
-        },
-        contentColor = if (active) {
-            MaterialTheme.colorScheme.background
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        tonalElevation = 6.dp,
-        border = if (active) null else androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
-        ),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                    role = Role.Button,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                modifier = Modifier.size(21.dp),
+    val shapeModifier = if (active) {
+        Modifier.bnkhubGlass(CircleShape, glowRadius = 10.dp)
+    } else {
+        Modifier
+            .shadow(6.dp, CircleShape, clip = false)
+            .clip(CircleShape)
+            .background(backdropControlColor(MaterialTheme.colorScheme.surfaceVariant), CircleShape)
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
+                CircleShape,
             )
-        }
+    }
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                alpha = progress
+                scaleX = 0.86f + (0.14f * progress)
+                scaleY = 0.86f + (0.14f * progress)
+            }
+            .then(shapeModifier)
+            .size(size)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+                role = Role.Button,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = Modifier.size(21.dp),
+            tint = if (active) Color.White else MaterialTheme.colorScheme.onSurface,
+        )
     }
 }

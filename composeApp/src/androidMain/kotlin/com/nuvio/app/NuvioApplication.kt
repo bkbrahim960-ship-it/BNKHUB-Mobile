@@ -13,8 +13,6 @@ import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import com.nuvio.app.core.network.NetworkErrorInterceptor
 import com.nuvio.app.core.poster.CustomPosterFallbackInterceptor
-import com.nuvio.app.features.cinemaos.AndroidCinemaOsAccountService
-import com.nuvio.app.features.cinemaos.CinemaOsAccount
 import com.nuvio.app.features.servers.plex.PlexArtworkInterceptor
 import com.nuvio.app.features.servers.silo.SiloArtworkInterceptor
 import io.ktor.client.HttpClient
@@ -31,9 +29,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         com.nuvio.app.features.widgets.HomeWidgetPublisher.initialize(this)
-        val cinemaOs = AndroidCinemaOsAccountService(this)
-        CinemaOsAccount.service = cinemaOs
-        cinemaOs.start()
+        // BNKHUB: the legacy CinemaOS website account/sync service is intentionally disabled.
     }
 
     override fun newImageLoader(context: android.content.Context): ImageLoader {

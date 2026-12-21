@@ -10,7 +10,7 @@ import org.json.JSONArray
  */
 class Movies4uScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-movies4u"
-    override val name = "CinemaOS · Movies4u"
+    override val name = "BNKHUB · Movies4u"
     override val description = "Movies4u Hindi / English MKV via HubCloud"
     override val budgetMs = 26_000L
 

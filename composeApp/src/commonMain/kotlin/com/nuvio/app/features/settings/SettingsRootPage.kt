@@ -17,9 +17,12 @@ internal fun LazyListScope.settingsRootContent(
     category: SettingsCategory? = null,
 ) {
     if (category == null || category == SettingsCategory.You) {
-        // Easy-to-find CinemaOS website login / sync status at the very top of Settings.
-        item(key = "cinemaos_account_card") {
-            CinemaOsAccountCard()
+        // BNKHUB email/password sign-in entry at the very top of Settings.
+        item(key = "bnkhub_account_card") {
+            BnkhubAccountCard(
+                isTablet = isTablet,
+                onAccountClick = { onPageClick(SettingsPage.Account) },
+            )
         }
     }
     SettingsCategory.entries.filter { category == null || it == category }.forEach { group ->

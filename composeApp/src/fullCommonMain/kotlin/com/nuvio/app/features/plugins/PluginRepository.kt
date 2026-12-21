@@ -600,22 +600,13 @@ actual object PluginRepository {
     }
 
     /**
-     * Installs the CinemaOS anime scraper repository once per profile (the repository is fetched by the normal
-     * refresh that follows initialization). A repository the user removed later is not added back.
+     * BNKHUB: the legacy CinemaOS anime plugin repository is no longer seeded automatically, so the
+     * app never reaches the CinemaOS project or its website. Plugin repositories added manually keep
+     * working as before.
      */
     private fun seedDefaultRepository(state: PluginsUiState): PluginsUiState {
         if (state.defaultReposSeeded) return state
-        val alreadyInstalled = state.repositories.any { it.manifestUrl == CINEMAOS_DEFAULT_PLUGIN_MANIFEST_URL }
-        val repositories = if (alreadyInstalled) {
-            state.repositories
-        } else {
-            state.repositories + PluginRepositoryItem(
-                manifestUrl = CINEMAOS_DEFAULT_PLUGIN_MANIFEST_URL,
-                name = "CinemaOS Sources",
-                isRefreshing = true,
-            )
-        }
-        return state.copy(repositories = repositories, defaultReposSeeded = true)
+        return state.copy(defaultReposSeeded = true)
     }
 
     private fun loadStateAsUiState(profileId: Int): LoadedPluginState {

@@ -14,7 +14,7 @@ import javax.crypto.spec.SecretKeySpec
  */
 class VidRockScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-vidrock"
-    override val name = "CinemaOS · VidRock"
+    override val name = "BNKHUB · VidRock"
     override val description = "VidRock HLS servers (plain TS)"
     override val budgetMs = 13_000L
 

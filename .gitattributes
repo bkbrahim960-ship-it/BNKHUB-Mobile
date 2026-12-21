@@ -19,6 +19,9 @@ composeApp/src/androidMain/res/values-*/strings.xml merge=ours
 # --- Branding strings (all locales) ---
 composeApp/src/commonMain/composeResources/values/strings.xml merge=ours
 composeApp/src/commonMain/composeResources/values-*/strings.xml merge=ours
+composeApp/src/commonMain/composeResources/values/strings_*.xml merge=ours
+composeApp/src/commonMain/composeResources/values-*/strings_*.xml merge=ours
+composeApp/src/androidMain/res/values/widget_strings.xml merge=ours
 
 # --- Theme / colors / tokens (aligned with BNKHUB TV palette) ---
 composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/Theme.kt merge=ours
@@ -43,6 +46,26 @@ composeApp/src/commonMain/kotlin/com/nuvio/app/core/auth/AuthRepository.kt merge
 composeApp/src/commonMain/kotlin/com/nuvio/app/features/auth/AuthRequests.kt merge=ours
 composeApp/src/commonMain/kotlin/com/nuvio/app/features/auth/AuthScreen.kt merge=ours
 
+# --- BNKHUB glossy purple glass accents, white play/nav pills, account card ---
+composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/BnkhubGlass.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/core/ui/NavigationBar.kt merge=ours
+composeApp/src/androidMain/kotlin/com/nuvio/app/core/ui/FloatingNavigationBar.android.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/home/components/HomeHeroSection.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/details/components/DetailActionButtons.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/BnkhubAccountCard.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/SettingsRootPage.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AboutSettingsPage.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/settings/AdvancedSettingsPage.kt merge=ours
+composeApp/src/androidMain/kotlin/com/nuvio/app/NuvioApplication.kt merge=ours
+
+# --- Legacy CinemaOS account/plugin/repository links removed or disabled ---
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/plugins/PluginModels.kt merge=ours
+composeApp/src/fullCommonMain/kotlin/com/nuvio/app/features/plugins/PluginRepository.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/sports/SportsAddon.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/features/library/LibraryRepository.kt merge=ours
+composeApp/src/commonMain/kotlin/com/nuvio/app/core/auth/DeviceSessionRegistration.kt merge=ours
+composeApp/src/androidMain/kotlin/com/nuvio/app/features/streams/cinema/*Scraper.kt merge=ours
+
 # --- In-app updater pointing to BNKHUB-Mobile GitHub releases ---
 composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdaterRepository.kt merge=ours
 composeApp/src/commonMain/kotlin/com/nuvio/app/features/updater/AppUpdater.kt merge=ours
@@ -55,3 +78,4 @@ androidApp/build.gradle.kts merge=ours
 
 # --- This protection file itself ---
 .gitattributes merge=ours
+androidApp/src/debug/res/values/strings.xml merge=ours

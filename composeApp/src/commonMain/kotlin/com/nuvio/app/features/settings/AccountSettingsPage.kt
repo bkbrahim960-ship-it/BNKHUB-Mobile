@@ -47,7 +47,6 @@ import com.nuvio.app.core.ui.NuvioSurfaceCard
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.auth.AuthRequests
-import com.nuvio.app.features.cinemaos.CinemaOsAccount
 import com.nuvio.app.features.profiles.NuvioProfile
 import com.nuvio.app.features.profiles.ProfileAvatarView
 import com.nuvio.app.features.profiles.ProfileEditScreen
@@ -95,13 +94,11 @@ private fun AccountSettingsBody(
     val canDeleteAccount = AppFeaturePolicy.accountDeletionEnabled && authState is AuthState.Authenticated
     val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
     val activeProfile = profileState.activeProfile ?: profileState.profiles.firstOrNull()
-    val cinemaOsSession by CinemaOsAccount.service.session.collectAsStateWithLifecycle()
     var showProfileEditor by remember { mutableStateOf(false) }
     val accountEmail = (authState as? AuthState.Authenticated)
         ?.takeUnless { it.isAnonymous }
         ?.email
-        ?: cinemaOsSession?.label
-    val isSignedInAnywhere = authState is AuthState.Authenticated || cinemaOsSession != null
+    val isSignedInAnywhere = authState is AuthState.Authenticated
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ProfileHeaderCard(
@@ -114,8 +111,6 @@ private fun AccountSettingsBody(
                 null
             },
         )
-
-        CinemaOsAccountCard()
 
         NuvioSurfaceCard {
             Text(
@@ -208,8 +203,6 @@ private fun AccountSettingsBody(
         dismissText = stringResource(Res.string.action_cancel),
         onConfirm = {
             showSignOutConfirm = false
-            // One sign-out for everything: the cinemaos.in website account and the app account.
-            CinemaOsAccount.service.signOut()
             scope.launch { AuthRepository.signOut() }
         },
         onDismiss = { showSignOutConfirm = false },

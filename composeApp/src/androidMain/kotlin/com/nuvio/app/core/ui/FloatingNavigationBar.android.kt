@@ -107,8 +107,9 @@ internal actual fun FloatingNavigationBar(
     val dockSurface = colors.surface
     val dockBorder = colors.onSurface
     val dockShadow = colors.scrim
-    val pillColor = colors.primary
-    val onPillColor = colors.onPrimary
+    // White sliding pill with dark ink, as in the original source navigation bar.
+    val pillColor = Color.White
+    val onPillColor = Color(0xFF0B0B10)
     val idleTint = colors.onSurfaceVariant
 
     val selectedIndex = items.indexOfFirst { it.selected }

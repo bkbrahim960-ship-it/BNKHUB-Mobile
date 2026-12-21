@@ -50,6 +50,7 @@ import com.nuvio.app.features.settings.BnkhubWordmarkAspectRatio
 import com.nuvio.app.core.network.NetworkCondition
 import com.nuvio.app.core.network.NetworkStatusRepository
 import com.nuvio.app.core.ui.LocalNuvioBottomNavigationOverlayPadding
+import com.nuvio.app.core.ui.bnkhubGlass
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.nuvioHorizontalScrollBleed
 import com.nuvio.app.core.ui.ScreenActivityEffect
@@ -1347,8 +1348,7 @@ fun HomeScreen(
             if (showHomeSignIn) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(Color(0xFFD927BC))
+                        .bnkhubGlass(RoundedCornerShape(50), glowRadius = 10.dp)
                         .clickable(onClick = AuthRequests::request)
                         .padding(horizontal = 14.dp, vertical = 7.dp),
                 ) {

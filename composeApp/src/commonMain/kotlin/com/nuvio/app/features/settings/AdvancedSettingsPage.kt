@@ -73,7 +73,7 @@ internal fun LazyListScope.advancedSettingsContent(
                 SettingsGroupDivider(isTablet = isTablet)
                 val showIntro by CinemaSettingsRepository.showIntro.collectAsStateWithLifecycle()
                 SettingsSwitchRow(
-                    title = "Show CinemaOS intro on launch",
+                    title = "Show BNKHUB intro on launch",
                     description = "Play the animated logo intro when the app opens. Off gives a plain, faster launch.",
                     checked = showIntro,
                     isTablet = isTablet,

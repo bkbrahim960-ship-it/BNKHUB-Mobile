@@ -45,6 +45,9 @@ import dev.chrisbanes.haze.hazeEffect
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
+/** Dark ink used on the white selected pill, matching the original white-on-dark navigation. */
+private val NavWhiteSelectedContent = Color(0xFF0B0B10)
+
 /**
  * Scroll-aware state for the floating navigation bar.
  * Tracks scroll direction and exposes a label visibility fraction (1 = fully visible, 0 = hidden).
@@ -229,12 +232,12 @@ private class NuvioNavigationBarScopeImpl(
         val tokens = MaterialTheme.nuvio
         val palette = MaterialTheme.themePalette
         val iconColor by animateColorAsState(
-            targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            targetValue = if (selected) NavWhiteSelectedContent else MaterialTheme.colorScheme.onSurfaceVariant,
             label = "nav_icon_color",
         )
         // Selected item gets a pill-shaped highlight using accent at low opacity
         val selectedBgColor by animateColorAsState(
-            targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+            targetValue = if (selected) Color.White else Color.Transparent,
             label = "nav_bg_color",
         )
 
@@ -277,11 +280,11 @@ private class NuvioNavigationBarScopeImpl(
         val tokens = MaterialTheme.nuvio
         val palette = MaterialTheme.themePalette
         val iconColor by animateColorAsState(
-            targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            targetValue = if (selected) NavWhiteSelectedContent else MaterialTheme.colorScheme.onSurfaceVariant,
             label = "nav_icon_color",
         )
         val selectedBgColor by animateColorAsState(
-            targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+            targetValue = if (selected) Color.White else Color.Transparent,
             label = "nav_bg_color",
         )
 
@@ -322,11 +325,11 @@ private class NuvioNavigationBarScopeImpl(
     ) {
         val tokens = MaterialTheme.nuvio
         val selectedBgColor by animateColorAsState(
-            targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+            targetValue = if (selected) Color.White else Color.Transparent,
             label = "nav_bg_color",
         )
         val iconColor by animateColorAsState(
-            targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            targetValue = if (selected) NavWhiteSelectedContent else MaterialTheme.colorScheme.onSurfaceVariant,
             label = "nav_icon_color",
         )
 

@@ -96,7 +96,7 @@ internal fun LazyListScope.settingsFooterContent(isTablet: Boolean) {
                 .padding(horizontal = 20.dp, vertical = if (isTablet) 20.dp else 16.dp),
         ) {
             Text(
-                text = "CinemaOS",
+                text = "BNKHUB",
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
