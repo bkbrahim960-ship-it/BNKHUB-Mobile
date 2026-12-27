@@ -51,13 +51,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.format.formatDateSkeleton
-import com.nuvio.app.core.ui.CubesBackground
 import com.nuvio.app.core.ui.NuvioBackButton
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.core.ui.PlatformBackHandler
-import com.nuvio.app.core.ui.cubesPointer
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
-import com.nuvio.app.core.ui.rememberCubesState
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import com.nuvio.app.features.library.LibraryRepository
@@ -159,9 +156,7 @@ fun UpcomingScreen(
     }
     val listState = if (following) followingList else comingSoonList
 
-    val cubes = rememberCubesState()
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).cubesPointer(cubes)) {
-        CubesBackground(cubes)
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),

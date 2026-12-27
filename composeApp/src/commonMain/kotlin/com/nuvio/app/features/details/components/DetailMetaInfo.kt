@@ -52,7 +52,6 @@ import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaExternalRating
 import com.nuvio.app.features.details.MetaPerson
 import com.nuvio.app.features.details.creditPerson
-import com.nuvio.app.core.ui.nuvioFocusBorder
 import com.nuvio.app.features.details.formatRuntimeForDisplay
 import com.nuvio.app.features.details.formatMetaReleaseLineForDetails
 import com.nuvio.app.features.mdblist.MdbListMetadataService.PROVIDER_AUDIENCE
@@ -382,7 +381,6 @@ internal fun MetaCreditRow(
                 Text(
                     text = name,
                     modifier = Modifier
-                        .nuvioFocusBorder(RoundedCornerShape(4.dp))
                         .clip(RoundedCornerShape(4.dp))
                         .clickable { onPersonClick(meta.creditPerson(name, role)) },
                     style = MaterialTheme.typography.bodyMedium,

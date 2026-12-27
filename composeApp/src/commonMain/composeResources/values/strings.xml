@@ -2661,7 +2661,6 @@
     <string name="upcoming_reminder_off">Remind me about %1$s</string>
     <string name="upcoming_reminder_added">You\'ll be reminded when %1$s is out</string>
     <string name="upcoming_reminder_removed">Reminder for %1$s removed</string>
-    <string name="upcoming_reminder_due">Out now: %1$s</string>
     <string name="notifications_movie_release_body">Out today</string>
     <string name="calendar_today">Today</string>
     <string name="calendar_tomorrow">Tomorrow</string>

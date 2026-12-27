@@ -7,8 +7,6 @@ import com.nuvio.app.features.calendar.CalendarSeries
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
-import com.nuvio.app.isDesktop
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,8 +33,6 @@ import kotlinx.serialization.json.Json
 
 object EpisodeReleaseNotificationsRepository {
     private const val calendarWaitMs = 15_000L
-    private const val dueReminderToastMs = 12_000L
-    private const val dueReminderCheckMs = 15 * 60_000L
 
     private val log = Logger.withTag("EpisodeReleaseNotifications")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -69,14 +65,6 @@ object EpisodeReleaseNotificationsRepository {
     fun ensureLoaded() {
         if (hasLoaded) return
         loadFromDisk()
-        if (isDesktop) {
-            scope.launch {
-                while (true) {
-                    showDueReminders()
-                    delay(dueReminderCheckMs)
-                }
-            }
-        }
         scope.launch {
             syncAuthorizationState(refreshIfEnabled = true)
         }
@@ -166,8 +154,7 @@ object EpisodeReleaseNotificationsRepository {
         ensureLoaded()
         scope.launch {
             val remove = _uiState.value.reminders.any { it.key == reminder.key }
-            // The desktop app shows its reminders itself, so it needs no permission.
-            if (!remove && !isDesktop) {
+            if (!remove) {
                 val granted = runCatching { EpisodeReleaseNotificationPlatform.requestAuthorization() }.getOrDefault(false)
                 if (!granted) {
                     NuvioToastController.show(getString(Res.string.settings_notifications_permission_disabled))
@@ -187,18 +174,6 @@ object EpisodeReleaseNotificationsRepository {
             )
             refreshScheduledNotifications()
         }
-    }
-
-    /** Desktop has no scheduled notifications: reminders that are due show inside the app while it is open. */
-    private suspend fun showDueReminders() {
-        val due = _uiState.value.reminders.filter { it.releaseDateIso <= CurrentDateProvider.todayIsoDate() }
-        if (due.isEmpty()) return
-        _uiState.update { state -> state.copy(reminders = state.reminders - due.toSet()) }
-        persist()
-        NuvioToastController.show(
-            message = getString(Res.string.upcoming_reminder_due, due.joinToString(", ") { it.title }),
-            durationMillis = dueReminderToastMs,
-        )
     }
 
     fun refreshAsync() {
@@ -226,9 +201,9 @@ object EpisodeReleaseNotificationsRepository {
             isEnabled = stored?.enabled ?: false,
             permissionGranted = false,
             errorMessage = null,
-            // Past ones were shown on their day; the desktop app still has to show those it missed.
+            // Past ones were shown on their day.
             reminders = stored?.reminders.orEmpty()
-                .filter { isDesktop || it.releaseDateIso >= CurrentDateProvider.todayIsoDate() },
+                .filter { it.releaseDateIso >= CurrentDateProvider.todayIsoDate() },
         )
     }
 
