@@ -128,6 +128,19 @@ jobs:
             --max-workers=2 \
             --stacktrace
 
+      - name: Move to the new signing key, once it is set up
+        if: ${{ inputs.build_type == 'release' }}
+        env:
+          OLD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          OLD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          OLD_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          NEW_KEYSTORE_BASE64: ${{ secrets.ANDROID_NEW_KEYSTORE_BASE64 }}
+          NEW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_NEW_KEYSTORE_PASSWORD }}
+          NEW_KEY_ALIAS: ${{ secrets.ANDROID_NEW_KEY_ALIAS }}
+          NEW_KEY_PASSWORD: ${{ secrets.ANDROID_NEW_KEY_PASSWORD }}
+          NEW_KEY_LINEAGE_BASE64: ${{ secrets.ANDROID_NEW_KEY_LINEAGE_BASE64 }}
+        run: .github/scripts/rotate-signing-key.sh "$RUNNER_TEMP/release.jks" "$OLD_KEY_ALIAS" androidApp/build/outputs/apk/full/release/*.apk
+
       - name: Collect APKs
         env:
           BUILD_TYPE: ${{ inputs.build_type }}
