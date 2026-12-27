@@ -39,6 +39,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 
@@ -207,6 +208,8 @@ class AndroidCinemaOsAccountService(context: Context) : CinemaOsAccountService {
         store.clear()
         stored = null
         _session.value = null
+        pendingPush.clear()
+        lastPushAt.clear()
         synchronized(queueLock) {
             val edit = prefs.edit()
                 .remove(K_QUEUE)
@@ -251,6 +254,8 @@ class AndroidCinemaOsAccountService(context: Context) : CinemaOsAccountService {
                 refreshToken = res.optString("refresh_token", current.refreshToken),
                 idTokenExpiresAtMs = expiry(res.optString("expires_in")),
             )
+            // Signed out, or signed in to another account, while this was running: keep it that way.
+            if (stored?.refreshToken != current.refreshToken) return@runCatching null
             store.save(updated)
             stored = updated
             updated.idToken
@@ -258,7 +263,8 @@ class AndroidCinemaOsAccountService(context: Context) : CinemaOsAccountService {
             // A revoked/invalid refresh token means the session is dead; network errors keep it.
             if (error is CinemaOsAuthException &&
                 (error.code.contains("TOKEN_EXPIRED") || error.code.contains("USER_DISABLED") ||
-                    error.code.contains("USER_NOT_FOUND") || error.code.contains("INVALID_REFRESH_TOKEN"))
+                    error.code.contains("USER_NOT_FOUND") || error.code.contains("INVALID_REFRESH_TOKEN")) &&
+                stored?.refreshToken == current.refreshToken
             ) {
                 signOut()
             }
@@ -341,7 +347,7 @@ class AndroidCinemaOsAccountService(context: Context) : CinemaOsAccountService {
         val uid = stored?.uid ?: return
         val profileIndex = activeProfileIndex()
         val profileId = profileIndex.toString()
-        val (arr, _) = getJsonArray("/api/watch-history") ?: return
+        val (arr, _) = getJsonArray("/api/watch-history") ?: throw IOException("history not loaded")
         val pendingIds = pendingDocIds("/api/watch-history", uid)
         val previous = loadMap(profileKey(K_SYNCED_HISTORY, profileIndex))
         val fullView = arr.length() < HISTORY_PAGE_LIMIT
@@ -427,7 +433,7 @@ class AndroidCinemaOsAccountService(context: Context) : CinemaOsAccountService {
         var offset = 0
         var guard = 0
         while (guard++ < 40) {
-            val (arr, next) = getJsonArray("/api/watchlist?offset=$offset") ?: return
+            val (arr, next) = getJsonArray("/api/watchlist?offset=$offset") ?: throw IOException("watchlist not loaded")
             for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { rows += it }
             if (next == null || next <= offset) break
             offset = next
