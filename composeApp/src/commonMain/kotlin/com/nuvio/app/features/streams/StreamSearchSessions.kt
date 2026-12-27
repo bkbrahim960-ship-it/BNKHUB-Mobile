@@ -278,16 +278,13 @@ private class SecondAsk(sources: Int) {
     }
 }
 
-/** Start CinemaOS first, without blocking other providers on its network or probe results. */
+/** Queries every addon, server and plugin scraper of [targets] in parallel and reports each result. */
 private fun CoroutineScope.launchStreamSearchTasks(
     targets: StreamSearchTargets,
     forceRefresh: Boolean,
     onCompletion: (StreamLoadCompletion) -> Unit,
 ) {
     val log = Logger.withTag("StreamSearch")
-    targets.serverSources.firstOrNull { it.addonId == CINEMA_ID }?.let { source ->
-        launch(start = CoroutineStart.UNDISPATCHED) { onCompletion(StreamLoadCompletion.Addon(source.load())) }
-    }
     targets.streamAddons.forEach { addon ->
         launch {
             val url = buildAddonResourceUrl(
@@ -322,7 +319,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
         }
     }
 
-    targets.serverSources.filterNot { it.addonId == CINEMA_ID }.forEach { source ->
+    targets.serverSources.forEach { source ->
         launch { onCompletion(StreamLoadCompletion.Addon(source.load())) }
     }
 

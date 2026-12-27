@@ -3,11 +3,6 @@ name: Build APK
 on:
   workflow_dispatch:
     inputs:
-      publish:
-        description: Publish a GitHub Release (otherwise artifacts only)
-        type: boolean
-        required: true
-        default: true
       build_type:
         description: Build type
         type: choice
@@ -63,13 +58,12 @@ jobs:
           SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
           MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
           INTRODB_API_URL: ${{ secrets.INTRODB_API_URL }}
-          CINEMAOS_MANIFEST_URL: ${{ secrets.CINEMAOS_MANIFEST_URL }}
           SPORTS_ADDON_URL: ${{ secrets.SPORTS_ADDON_URL }}
           SPORTS_BRIDGE_ADDON_URL: ${{ secrets.SPORTS_BRIDGE_ADDON_URL }}
         run: |
           : > local.properties
           echo "TMDB_API_KEY=$TMDB_API_KEY" >> local.properties
-          for name in NUVIO_SUPABASE_URL NUVIO_SUPABASE_ANON_KEY TRAKT_CLIENT_ID SIMKL_CLIENT_ID MDBLIST_CLIENT_ID INTRODB_API_URL CINEMAOS_MANIFEST_URL SPORTS_ADDON_URL SPORTS_BRIDGE_ADDON_URL; do
+          for name in NUVIO_SUPABASE_URL NUVIO_SUPABASE_ANON_KEY TRAKT_CLIENT_ID SIMKL_CLIENT_ID MDBLIST_CLIENT_ID INTRODB_API_URL SPORTS_ADDON_URL SPORTS_BRIDGE_ADDON_URL; do
             value="${!name}"
             if [ -n "$value" ]; then
               echo "$name=$value" >> local.properties
@@ -101,7 +95,6 @@ jobs:
         run: |
           ./gradlew :composeApp:testAndroidHostTest \
             --tests '*StreamingBufferProfileTest' \
-            --tests '*CinemaSourceTest' \
             --tests '*AutoPlayRankingTest' \
             --tests '*AdaptiveStreamDownloadsTest' \
             --tests '*LoadingIndicatorTest' \
@@ -172,7 +165,6 @@ jobs:
           if-no-files-found: error
 
       - name: Create GitHub Release
-        if: inputs.publish
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.name }}${{ inputs.build_type == 'debug' && '-debug' || '' }}

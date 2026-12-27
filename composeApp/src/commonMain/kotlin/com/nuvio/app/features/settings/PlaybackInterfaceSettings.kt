@@ -9,8 +9,6 @@ import com.nuvio.app.core.ui.DialogOption
 import com.nuvio.app.core.ui.DialogSurface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import com.nuvio.app.features.player.LoadingLook
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,7 +26,6 @@ internal fun PlaybackInterfaceSettings(
     isTablet: Boolean,
     settings: PlayerSettingsUiState,
 ) {
-    var showLoadingScreenDialog by remember { mutableStateOf(false) }
     var showHoldToSpeedValueDialog by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(if (isTablet) 18.dp else 12.dp)) {
         SettingsSection(
@@ -36,14 +33,6 @@ internal fun PlaybackInterfaceSettings(
             isTablet = isTablet,
         ) {
             SettingsGroup(isTablet = isTablet) {
-                val look by CinemaSettingsRepository.loadingLook.collectAsState()
-                SettingsNavigationRow(
-                    title = "Loading screen",
-                    description = look.label,
-                    isTablet = isTablet,
-                    onClick = { showLoadingScreenDialog = true },
-                )
-                SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
                     title = stringResource(Res.string.settings_playback_legacy_layout),
                     description = stringResource(Res.string.settings_playback_legacy_layout_description),
@@ -133,21 +122,6 @@ internal fun PlaybackInterfaceSettings(
         }
     }
 
-    if (showLoadingScreenDialog) {
-        val current by CinemaSettingsRepository.loadingLook.collectAsState()
-        DialogSurface(onDismissRequest = { showLoadingScreenDialog = false }, title = "Loading screen") {
-            LoadingLook.entries.forEach { option ->
-                DialogOption(
-                    text = option.label,
-                    selected = current == option,
-                    onClick = {
-                        CinemaSettingsRepository.setLoadingLook(option)
-                        showLoadingScreenDialog = false
-                    },
-                )
-            }
-        }
-    }
     if (showHoldToSpeedValueDialog) {
         HoldToSpeedValueDialog(
             selectedSpeed = settings.holdToSpeedValue,
