@@ -20,6 +20,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clipToBounds
@@ -43,7 +44,9 @@ import com.nuvio.app.features.p2p.formatP2pSpeed
 import com.nuvio.app.features.player.skip.internalSkipAction
 import com.nuvio.app.features.servers.ServerStreams
 import com.nuvio.app.features.streams.streamAddonInstanceId
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -690,6 +693,12 @@ sourceStartupStatusMessage(p2pInitialLoadingMessage)
 
 @Composable
 private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
+    var pausedForSubtitleImport by remember { mutableStateOf(false) }
+    val pickSubtitleFile = rememberSubtitleFilePicker(stringResource(Res.string.subtitle_import_title)) { file ->
+        file?.let(::importSubtitleFile)
+        if (pausedForSubtitleImport && !playbackSnapshot.isPlaying) togglePlayback()
+        pausedForSubtitleImport = false
+    }
     PlayerChaptersPanel(
         visible = showChaptersPanel && chapters.isNotEmpty(),
         chapters = chapters,
@@ -804,6 +813,18 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
         onAutoSyncCapture = { captureSubtitleAutoSyncTime() },
         onAutoSyncCueSelected = { cue -> applySubtitleAutoSyncCue(cue) },
         onAutoSyncReload = { loadSubtitleAutoSyncCues(force = true) },
+        onImportSubtitle = {
+            subtitleImportFailed = false
+            // Paused while the picker covers the video, or Android would shrink it to picture-in-picture.
+            pausedForSubtitleImport = playbackSnapshot.isPlaying
+            if (pausedForSubtitleImport) togglePlayback()
+            scope.launch {
+                withTimeoutOrNull(1_000) { snapshotFlow { playbackSnapshot.isPlaying }.first { !it } }
+                kotlinx.coroutines.delay(150)
+                pickSubtitleFile()
+            }
+        },
+        subtitleImportFailed = subtitleImportFailed,
         onSubtitleModalDismissed = { showSubtitleModal = false },
         showVideoSettingsModal = showVideoSettingsModal,
         playerSettings = playerSettingsUiState,

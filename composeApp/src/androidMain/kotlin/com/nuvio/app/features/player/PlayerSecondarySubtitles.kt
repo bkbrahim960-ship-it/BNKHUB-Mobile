@@ -16,7 +16,6 @@ import androidx.media3.extractor.text.CuesWithTiming
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
-import com.nuvio.app.features.addons.httpGetTextWithHeaders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -80,7 +79,7 @@ internal class SecondarySubtitleController(
         stop()
         job = scope.launch {
             try {
-                val body = withContext(Dispatchers.IO) { httpGetTextWithHeaders(url = url, headers = headers) }
+                val body = withContext(Dispatchers.IO) { loadSubtitleText(url = url, headers = headers) }
                 val parsed = withContext(Dispatchers.Default) { parseSidecarTimedCuesRobust(body, url) }
                 if (parsed.cues.isEmpty()) {
                     Log.w(SECONDARY_TAG, "Second subtitle parsed empty for url=$url")
