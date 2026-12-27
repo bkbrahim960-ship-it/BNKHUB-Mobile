@@ -20,16 +20,19 @@ internal class AndroidCloudstreamBridgeDelegate : CloudstreamBridgeDelegate {
                     iconUrl = plugin.iconUrl,
                     version = plugin.version,
                     status = plugin.status,
+                    fileHash = plugin.fileHash,
                 )
             },
         )
     }
 
-    override suspend fun downloadAndLoadExtension(scraperId: String, downloadUrl: String): Boolean {
-        val file = ExternalExtensionLoader.downloadExtension(scraperId, downloadUrl) ?: return false
+    override suspend fun downloadAndLoadExtension(scraperId: String, downloadUrl: String, fileHash: String?): Boolean {
+        ExternalExtensionLoader.downloadExtension(scraperId, downloadUrl, fileHash) ?: return false
         val apis = ExternalExtensionLoader.loadExtension(scraperId)
         return apis.isNotEmpty()
     }
+
+    override fun deleteExtension(scraperId: String) = ExternalExtensionLoader.deleteExtension(scraperId)
 
     override suspend fun executeDexScraper(
         scraperId: String,

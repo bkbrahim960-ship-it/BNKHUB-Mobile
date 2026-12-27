@@ -2,7 +2,8 @@ package com.nuvio.app.features.plugins
 
 internal interface CloudstreamBridgeDelegate {
     suspend fun tryParseRepository(url: String): CloudstreamRepoResult?
-    suspend fun downloadAndLoadExtension(scraperId: String, downloadUrl: String): Boolean
+    suspend fun downloadAndLoadExtension(scraperId: String, downloadUrl: String, fileHash: String?): Boolean
+    fun deleteExtension(scraperId: String)
     suspend fun executeDexScraper(
         scraperId: String,
         tmdbId: String,
@@ -18,8 +19,12 @@ internal object CloudstreamBridge {
     suspend fun tryParseRepository(url: String): CloudstreamRepoResult? =
         delegate?.tryParseRepository(url)
 
-    suspend fun downloadAndLoadExtension(scraperId: String, downloadUrl: String): Boolean =
-        delegate?.downloadAndLoadExtension(scraperId, downloadUrl) ?: false
+    suspend fun downloadAndLoadExtension(scraperId: String, downloadUrl: String, fileHash: String?): Boolean =
+        delegate?.downloadAndLoadExtension(scraperId, downloadUrl, fileHash) ?: false
+
+    fun deleteExtension(scraperId: String) {
+        delegate?.deleteExtension(scraperId)
+    }
 
     suspend fun executeDexScraper(
         scraperId: String,
@@ -46,4 +51,5 @@ internal data class CloudstreamScraperInfo(
     val iconUrl: String?,
     val version: Int,
     val status: Int,
+    val fileHash: String? = null,
 )

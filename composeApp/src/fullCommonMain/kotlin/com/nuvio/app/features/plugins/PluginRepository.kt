@@ -3,6 +3,7 @@ package com.nuvio.app.features.plugins
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.features.addons.httpGetText
+import com.nuvio.app.features.profiles.MAX_PROFILES
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.tmdb.TmdbService
 import com.nuvio.app.features.plugins.runtime.PluginRuntime
@@ -67,6 +68,21 @@ private data class LoadedPluginState(
     val requiresMigration: Boolean,
 )
 
+/**
+ * The address of a repository from the account. CloudStream repositories are plain lists such as
+ * `.../plugins.json`: adding /manifest.json to them, as older versions did, breaks them on every device.
+ */
+internal fun syncedPluginRepositoryUrl(url: String, toManifestUrl: (String) -> String): String {
+    val path = url.substringBefore("?").trimEnd('/')
+    val listPath = path.removeSuffix("/manifest.json")
+    val listName = listPath.substringAfterLast('/')
+    if (!listName.endsWith(".json", ignoreCase = true) || listName.equals("manifest.json", ignoreCase = true)) {
+        return toManifestUrl(url)
+    }
+    val query = url.substringAfter("?", "")
+    return if (query.isEmpty()) listPath else "$listPath?$query"
+}
+
 actual object PluginRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log = Logger.withTag("PluginRepository")
@@ -128,8 +144,17 @@ actual object PluginRepository {
                 }
                 .decodeList<PluginRow>()
 
-            val urls = dedupeManifestUrls(rows.map { it.url })
             val existingState = _uiState.value
+            val extensionRepositoryUrls = existingState.scrapers
+                .filter { it.code == CLOUDSTREAM_DEX_SENTINEL }
+                .mapTo(mutableSetOf()) { it.repositoryUrl }
+            val urls = rows.map { row ->
+                if (row.url in extensionRepositoryUrls) {
+                    row.url
+                } else {
+                    syncedPluginRepositoryUrl(row.url, ::ensureManifestSuffix)
+                }
+            }.distinct()
             val existingReposByUrl = existingState.repositories.associateBy { it.manifestUrl }
             val nowEpochMs = currentEpochMillis()
             val nextRepos = urls.map { url ->
@@ -164,6 +189,7 @@ actual object PluginRepository {
                 scrapers = nextScrapers,
             )
             persist()
+            deleteUnusedExtensions(existingState.scrapers - nextScrapers.toSet())
 
             nextRepos.filter(PluginRepositoryItem::isRefreshing).forEach { repository ->
                 refreshRepository(repository.manifestUrl, pushAfterRefresh = false)
@@ -229,10 +255,15 @@ actual object PluginRepository {
                 pushToServer()
 
                 // Download DEX extensions in background
+                val fileHashes = csResult.scrapers.associate { "${trimmedUrl.lowercase()}:${it.id}" to it.fileHash }
                 scope.launch {
                     scrapers.filter { it.enabled }.forEach { scraper ->
                         runCatching {
-                            CloudstreamBridge.downloadAndLoadExtension(scraper.id, scraper.filename)
+                            CloudstreamBridge.downloadAndLoadExtension(
+                                scraper.id,
+                                scraper.filename,
+                                fileHashes[scraper.id],
+                            )
                         }
                     }
                 }
@@ -276,6 +307,7 @@ actual object PluginRepository {
 
     actual fun removeRepository(manifestUrl: String) {
         initialize()
+        val removedScrapers = _uiState.value.scrapers.filter { it.repositoryUrl == manifestUrl }
         _uiState.update { state ->
             state.copy(
                 repositories = state.repositories.filterNot { it.manifestUrl == manifestUrl },
@@ -284,6 +316,17 @@ actual object PluginRepository {
         }
         persist()
         pushToServer()
+        deleteUnusedExtensions(removedScrapers)
+    }
+
+    /** Deletes the extension files of [removed], except those another profile still has installed. */
+    private fun deleteUnusedExtensions(removed: List<PluginScraper>) {
+        val extensionIds = removed.filter { it.code == CLOUDSTREAM_DEX_SENTINEL }.map { it.id }
+        if (extensionIds.isEmpty()) return
+        val usedElsewhere = (1..MAX_PROFILES)
+            .filter { it != currentProfileId }
+            .flatMapTo(mutableSetOf()) { profileId -> loadStoredState(profileId)?.scrapers.orEmpty().map { it.id } }
+        extensionIds.filterNot { it in usedElsewhere }.forEach(CloudstreamBridge::deleteExtension)
     }
 
     actual fun refreshAll() {
@@ -566,6 +609,13 @@ actual object PluginRepository {
         repository: PluginRepositoryItem,
         scrapers: List<PluginScraper>,
         nowEpochMs: Long,
+    ): Boolean = scrapers.none { it.repositoryUrl == repository.manifestUrl && it.code == CLOUDSTREAM_DEX_SENTINEL } &&
+        isPluginRepositoryRefreshNeeded(repository, scrapers, nowEpochMs)
+
+    private fun isPluginRepositoryRefreshNeeded(
+        repository: PluginRepositoryItem,
+        scrapers: List<PluginScraper>,
+        nowEpochMs: Long,
     ): Boolean = isPluginRepositoryRefreshDue(repository.lastUpdated, nowEpochMs) ||
         scrapers.count { scraper -> scraper.repositoryUrl == repository.manifestUrl } < repository.scraperCount
 
@@ -734,9 +784,6 @@ actual object PluginRepository {
             requiresMigration = requiresMigration,
         )
     }
-
-    private fun dedupeManifestUrls(urls: List<String>): List<String> =
-        urls.map(::ensureManifestSuffix).distinct()
 
     private fun ensureManifestSuffix(url: String): String {
         val path = url.substringBefore("?").trimEnd('/')

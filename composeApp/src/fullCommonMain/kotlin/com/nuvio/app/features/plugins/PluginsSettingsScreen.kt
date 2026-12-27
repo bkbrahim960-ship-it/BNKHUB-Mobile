@@ -39,6 +39,7 @@ import com.nuvio.app.core.ui.NuvioInfoBadge
 import com.nuvio.app.core.ui.NuvioInputField
 import com.nuvio.app.core.ui.NuvioPrimaryButton
 import com.nuvio.app.core.ui.NuvioSectionLabel
+import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.core.ui.NuvioSurfaceCard
 import com.nuvio.app.features.plugins.runtime.PluginRuntime
 import kotlinx.coroutines.launch
@@ -63,6 +64,10 @@ import nuvio.composeapp.generated.resources.plugins_error_enter_repo_url
 import nuvio.composeapp.generated.resources.plugins_group_by_repo_desc
 import nuvio.composeapp.generated.resources.plugins_group_by_repo_title
 import nuvio.composeapp.generated.resources.plugins_input_manifest_placeholder
+import nuvio.composeapp.generated.resources.action_cancel
+import nuvio.composeapp.generated.resources.plugins_install_warning_confirm
+import nuvio.composeapp.generated.resources.plugins_install_warning_message
+import nuvio.composeapp.generated.resources.plugins_install_warning_title
 import nuvio.composeapp.generated.resources.plugins_message_installed
 import nuvio.composeapp.generated.resources.plugins_provider_disabled_by_repo
 import nuvio.composeapp.generated.resources.plugins_provider_no_description
@@ -92,6 +97,7 @@ fun PluginsSettingsPageContent(
     var repositoryUrl by rememberSaveable { mutableStateOf("") }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
     var isAdding by remember { mutableStateOf(false) }
+    var repositoryPendingInstall by rememberSaveable { mutableStateOf<String?>(null) }
 
     var testingScraperId by remember { mutableStateOf<String?>(null) }
     val testResults = remember { mutableStateMapOf<String, List<PluginRuntimeResult>>() }
@@ -119,6 +125,34 @@ fun PluginsSettingsPageContent(
     val testErrorTitle = stringResource(Res.string.plugins_test_error_title)
     val installedTemplate = stringResource(Res.string.plugins_message_installed)
     val enterRepoUrlError = stringResource(Res.string.plugins_error_enter_repo_url)
+
+    repositoryPendingInstall?.let { requested ->
+        NuvioStatusModal(
+            title = stringResource(Res.string.plugins_install_warning_title),
+            message = stringResource(Res.string.plugins_install_warning_message),
+            isVisible = true,
+            confirmText = stringResource(Res.string.plugins_install_warning_confirm),
+            dismissText = stringResource(Res.string.action_cancel),
+            onConfirm = {
+                repositoryPendingInstall = null
+                isAdding = true
+                message = null
+                coroutineScope.launch {
+                    when (val result = PluginRepository.addRepository(requested)) {
+                        is AddPluginRepositoryResult.Success -> {
+                            repositoryUrl = ""
+                            message = installedTemplate.replace("%1\$s", result.repository.name)
+                        }
+                        is AddPluginRepositoryResult.Error -> {
+                            message = result.message
+                        }
+                    }
+                    isAdding = false
+                }
+            },
+            onDismiss = { repositoryPendingInstall = null },
+        )
+    }
 
     Column(
         modifier = modifier,
@@ -220,20 +254,7 @@ fun PluginsSettingsPageContent(
                         message = enterRepoUrlError
                         return@NuvioPrimaryButton
                     }
-                    isAdding = true
-                    message = null
-                    coroutineScope.launch {
-                        when (val result = PluginRepository.addRepository(requested)) {
-                            is AddPluginRepositoryResult.Success -> {
-                                repositoryUrl = ""
-                                message = installedTemplate.replace("%1\$s", result.repository.name)
-                            }
-                            is AddPluginRepositoryResult.Error -> {
-                                message = result.message
-                            }
-                        }
-                        isAdding = false
-                    }
+                    repositoryPendingInstall = requested
                 },
             )
             message?.let { text ->

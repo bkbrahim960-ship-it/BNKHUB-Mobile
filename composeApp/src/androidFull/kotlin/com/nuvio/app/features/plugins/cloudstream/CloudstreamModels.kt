@@ -23,6 +23,7 @@ data class ExternalPluginEntry(
     val iconUrl: String? = null,
     val url: String,
     val fileSize: Long? = null,
+    val fileHash: String? = null,
     val repositoryUrl: String? = null
 )
 

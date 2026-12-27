@@ -2362,6 +2362,9 @@
     <string name="plugins_manifest_name_missing">Manifest name is missing.</string>
     <string name="plugins_manifest_no_providers">Manifest has no providers.</string>
     <string name="plugins_manifest_version_missing">Manifest version is missing.</string>
+    <string name="plugins_install_warning_title">Add this repository?</string>
+    <string name="plugins_install_warning_message">Its plugins run code inside CinemaOS on this device. CinemaOS doesn't check them, so only add a repository you trust.</string>
+    <string name="plugins_install_warning_confirm">Add</string>
     <string name="plugins_message_installed">Installed %1$s.</string>
     <string name="plugins_provider_disabled_by_repo">Disabled by repo</string>
     <string name="plugins_provider_no_description">No description</string>
