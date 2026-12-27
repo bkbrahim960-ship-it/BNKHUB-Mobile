@@ -14,6 +14,8 @@ internal object PluginStorage {
     fun initialize(context: Context) {
         preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
         scraperCodeStore = PluginScraperCodeFileStore(context.filesDir.resolve(scraperCodeDirectoryName))
+        com.nuvio.app.features.plugins.cloudstream.ExternalExtensionLoader.initialize(context)
+        CloudstreamBridge.delegate = AndroidCloudstreamBridgeDelegate()
     }
 
     fun loadState(profileId: Int): String? =

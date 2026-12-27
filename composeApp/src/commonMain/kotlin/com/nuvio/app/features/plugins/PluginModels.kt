@@ -190,12 +190,25 @@ internal fun PluginScraper.toStoredPluginScraper(): StoredPluginScraper =
         logo = logo,
         contentLanguage = contentLanguage,
         formats = formats,
-        code = null,
+        code = if (code == CLOUDSTREAM_DEX_SENTINEL) CLOUDSTREAM_DEX_SENTINEL else null,
     )
 
 internal fun StoredPluginScraper.restorePluginScraper(
     loadCachedCode: (String) -> String?,
 ): RestoredPluginScraper? {
+    if (code == CLOUDSTREAM_DEX_SENTINEL) {
+        return RestoredPluginScraper(
+            scraper = PluginScraper(
+                id = id, repositoryUrl = repositoryUrl, name = name,
+                description = description, version = version, filename = filename,
+                supportedTypes = supportedTypes, enabled = enabled,
+                manifestEnabled = manifestEnabled, hasSettings = hasSettings,
+                logo = logo, contentLanguage = contentLanguage, formats = formats,
+                code = CLOUDSTREAM_DEX_SENTINEL,
+            ),
+            requiresMigration = false,
+        )
+    }
     val cachedCode = loadCachedCode(id)
     val resolvedCode = cachedCode ?: code ?: return null
     return RestoredPluginScraper(
@@ -218,6 +231,8 @@ internal fun StoredPluginScraper.restorePluginScraper(
         requiresMigration = code != null,
     )
 }
+
+internal const val CLOUDSTREAM_DEX_SENTINEL = "__cloudstream_dex__"
 
 internal fun normalizePluginType(value: String): String =
     when (value.lowercase()) {

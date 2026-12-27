@@ -177,6 +177,73 @@ actual object PluginRepository {
 
     actual suspend fun addRepository(rawUrl: String): AddPluginRepositoryResult {
         initialize()
+
+        // Try CloudStream format first (plugins.json with internalName/tvTypes)
+        val trimmedUrl = rawUrl.trim()
+        val csResult = try {
+            CloudstreamBridge.tryParseRepository(trimmedUrl)
+        } catch (_: Throwable) { null }
+
+        if (csResult != null) {
+            if (_uiState.value.repositories.any { it.manifestUrl == trimmedUrl }) {
+                return AddPluginRepositoryResult.Error(getString(Res.string.plugins_repository_already_installed))
+            }
+            return try {
+                val previousById = _uiState.value.scrapers.associateBy { it.id }
+                val scrapers = csResult.scrapers.map { info ->
+                    val scraperId = "${trimmedUrl.lowercase()}:${info.id}"
+                    val previous = previousById[scraperId]
+                    PluginScraper(
+                        id = scraperId,
+                        repositoryUrl = trimmedUrl,
+                        name = info.name,
+                        description = info.description.orEmpty(),
+                        version = "v${info.version}",
+                        filename = info.downloadUrl,
+                        supportedTypes = info.tvTypes.map { tvType ->
+                            when (tvType.lowercase()) {
+                                "movie", "animemovie", "documentary", "torrent" -> "movie"
+                                else -> "tv"
+                            }
+                        }.distinct(),
+                        enabled = previous?.enabled ?: (info.status >= 1),
+                        manifestEnabled = info.status >= 1,
+                        logo = info.iconUrl,
+                        code = CLOUDSTREAM_DEX_SENTINEL,
+                    )
+                }
+                val repo = PluginRepositoryItem(
+                    manifestUrl = trimmedUrl,
+                    name = csResult.name,
+                    description = csResult.description,
+                    scraperCount = scrapers.size,
+                    lastUpdated = currentEpochMillis(),
+                )
+                _uiState.update { state ->
+                    state.copy(
+                        repositories = state.repositories + repo,
+                        scrapers = state.scrapers.filterNot { it.repositoryUrl == trimmedUrl } + scrapers,
+                    )
+                }
+                persist()
+                pushToServer()
+
+                // Download DEX extensions in background
+                scope.launch {
+                    scrapers.filter { it.enabled }.forEach { scraper ->
+                        runCatching {
+                            CloudstreamBridge.downloadAndLoadExtension(scraper.id, scraper.filename)
+                        }
+                    }
+                }
+
+                AddPluginRepositoryResult.Success(repo)
+            } catch (error: Throwable) {
+                AddPluginRepositoryResult.Error(error.message ?: getString(Res.string.plugins_repository_install_failed))
+            }
+        }
+
+        // Fall back to NuvioTV manifest format
         val manifestUrl = try {
             normalizeManifestUrl(rawUrl)
         } catch (error: IllegalArgumentException) {
@@ -372,6 +439,19 @@ actual object PluginRepository {
         episode: Int?,
         respectSearchPause: Boolean,
     ): Result<List<PluginRuntimeResult>> {
+        if (scraper.code == CLOUDSTREAM_DEX_SENTINEL) {
+            return runCatching {
+                val resolvedTmdbId = resolvePluginTmdbId(tmdbId = tmdbId, mediaType = mediaType)
+                CloudstreamBridge.executeDexScraper(
+                    scraperId = scraper.id,
+                    tmdbId = resolvedTmdbId,
+                    mediaType = mediaType,
+                    season = season,
+                    episode = episode,
+                )
+            }
+        }
+
         val resolvedTmdbId = resolvePluginTmdbId(
             tmdbId = tmdbId,
             mediaType = mediaType,

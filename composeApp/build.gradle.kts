@@ -541,6 +541,11 @@ kotlin {
                 if (androidDistribution == "full") {
                     implementation(files("libs/quickjs-kt-android-1.0.5-nuvio.aar"))
                     implementation(libs.ksoup)
+                    implementation("com.github.recloudstream.cloudstream:library:v4.7.0")
+                    implementation("com.squareup.moshi:moshi:1.15.1")
+                    implementation("com.squareup.moshi:moshi-kotlin:1.15.1")
+                    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.17.2")
+                    implementation("com.fasterxml.jackson.core:jackson-databind:2.17.2")
                 }
             }
         }
