@@ -71,31 +71,24 @@ jobs:
           done
 
       - name: Prepare signing config
+        # Must be the key the installed app was signed with, or Android refuses the update.
+        # No fallback key on purpose.
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-            store="$RUNNER_TEMP/release.jks"
-            alias="$KEY_ALIAS"
-            storepass="$KEYSTORE_PASSWORD"
-            keypass="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
-            echo "Signing with the keystore from secrets"
-          else
-            store="$GITHUB_WORKSPACE/ci/cinemaos-debug.jks"
-            alias="cinemaos"
-            storepass="cinemaosdebug"
-            keypass="cinemaosdebug"
-            echo "No keystore secrets; falling back to the committed CI keystore"
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "Missing ANDROID_KEYSTORE_* signing secrets" >&2
+            exit 1
           fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           {
-            echo "NUVIO_RELEASE_STORE_FILE=$store"
-            echo "NUVIO_RELEASE_KEY_ALIAS=$alias"
-            echo "NUVIO_RELEASE_STORE_PASSWORD=$storepass"
-            echo "NUVIO_RELEASE_KEY_PASSWORD=$keypass"
+            echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks"
+            echo "NUVIO_RELEASE_KEY_ALIAS=$KEY_ALIAS"
+            echo "NUVIO_RELEASE_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "NUVIO_RELEASE_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
           } >> local.properties
 
       - name: Test playback profiles and source badges
