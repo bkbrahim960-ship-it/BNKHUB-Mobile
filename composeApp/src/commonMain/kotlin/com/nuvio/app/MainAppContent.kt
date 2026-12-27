@@ -367,7 +367,6 @@ internal fun MainAppContent(
     val continueWatchingSettingsTitle = stringResource(Res.string.compose_settings_page_continue_watching)
     val debridSettingsTitle = stringResource(Res.string.compose_settings_page_debrid)
     val downloadsTitle = stringResource(Res.string.compose_settings_root_downloads_title)
-    val discoverCalendarTitle = stringResource(Res.string.discover_calendar_title)
     val calendarTitle = stringResource(Res.string.calendar_title)
     val addonsSettingsTitle = stringResource(Res.string.compose_settings_page_addons)
     val pluginsSettingsTitle = stringResource(Res.string.compose_settings_page_plugins)
@@ -1466,7 +1465,6 @@ internal fun MainAppContent(
                                     }
                                 },
                                 onDownloadsClick = { navController.navigate(DownloadsRoute(downloadsTitle)) },
-                                onDiscoverCalendarClick = { navController.navigate(DiscoverCalendarRoute(discoverCalendarTitle)) },
                                 onProviderClick = { provider ->
                                     navController.navigate(
                                         ProviderRoute(
