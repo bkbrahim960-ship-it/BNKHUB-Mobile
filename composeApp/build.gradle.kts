@@ -51,6 +51,9 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     @get:Input
     abstract val tmdbApiKey: Property<String>
 
+    @get:Input
+    abstract val cinemaManifestUrl: Property<String>
+
     @TaskAction
     fun generate() {
         val props = Properties()
@@ -82,6 +85,17 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |    const val DSN = "${sentryDsn.get()}"
                 |    const val ENVIRONMENT = "${sentryEnvironment.get()}"
                 |}
+                """.trimMargin()
+            )
+        }
+
+        outDir.resolve("com/nuvio/app/features/streams").apply {
+            mkdirs()
+            resolve("CinemaConfig.kt").writeText(
+                """
+                |package com.nuvio.app.features.streams
+                |
+                |internal const val CINEMA_MANIFEST = "${cinemaManifestUrl.get()}"
                 """.trimMargin()
             )
         }
@@ -349,6 +363,7 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
     supabaseFallbackUrl.set(runtimeConfigValue("NUVIO_SUPABASE_FALLBACK_URL"))
     sentryDsn.set(runtimeConfigValue("SENTRY_DSN"))
     tmdbApiKey.set(runtimeConfigValue("TMDB_API_KEY"))
+    cinemaManifestUrl.set(runtimeConfigValue("CINEMAOS_MANIFEST_URL"))
     sentryEnvironment.set(
         when {
             requestedGradleTasks.any { "benchmark" in it } -> "benchmark"
