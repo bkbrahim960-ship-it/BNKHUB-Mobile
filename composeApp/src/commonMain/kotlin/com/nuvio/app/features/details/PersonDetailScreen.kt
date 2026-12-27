@@ -70,6 +70,7 @@ import com.nuvio.app.core.ui.skeleton
 import com.nuvio.app.features.details.components.DetailPosterRailSection
 import com.nuvio.app.features.details.components.ExpandableDescription
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.features.tmdb.TmdbMetadataService
 import com.nuvio.app.core.poster.withCustomPosterUrls
 import com.nuvio.app.features.watched.WatchedRepository
@@ -107,7 +108,8 @@ fun PersonDetailScreen(
     val fullyWatchedSeriesKeys by WatchedRepository.fullyWatchedSeriesKeys.collectAsStateWithLifecycle()
     val resolvedAvatarTransitionKey = avatarTransitionKey ?: castAvatarSharedTransitionKey(personId)
 
-    LaunchedEffect(personId) {
+    var loadAttempt by remember(personId) { mutableStateOf(0) }
+    LaunchedEffect(personId, loadAttempt) {
         uiState = PersonDetailUiState.Loading
         val detail = TmdbMetadataService.fetchPersonDetail(
             personId = personId,
@@ -140,10 +142,7 @@ fun PersonDetailScreen(
             )
             is PersonDetailUiState.Error -> PersonDetailError(
                 message = state.message,
-                onRetry = {
-                    uiState = PersonDetailUiState.Loading
-                    // Retry will be triggered by the LaunchedEffect above if we reset
-                },
+                onRetry = { loadAttempt++ },
             )
             is PersonDetailUiState.Success -> PersonDetailContent(
                 person = state.personDetail,
@@ -203,7 +202,8 @@ private fun PersonDetailContent(
 
     val allCredits = remember(person.movieCredits, person.tvCredits) {
         (person.movieCredits + person.tvCredits)
-            .distinctBy { it.id }
+            // A movie and a series can share a TMDB number.
+            .distinctBy { it.stableKey() }
     }
 
     val todayDate = remember { CurrentDateProvider.todayIsoDate() }
@@ -283,6 +283,7 @@ private fun PersonDetailContent(
                 if (useWideLayout) {
                     WidePersonDetailContent(
                         person = person,
+                        allCredits = allCredits,
                         popularCredits = popularCredits,
                         latestCredits = latestCredits,
                         upcomingCredits = upcomingCredits,
@@ -347,6 +348,15 @@ private fun PersonDetailContent(
                             )
                         }
 
+                        Spacer(modifier = Modifier.height(24.dp))
+                        PersonFilmographySection(
+                            credits = allCredits,
+                            watchedKeys = watchedKeys,
+                            fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                            horizontalPadding = 20.dp,
+                            onOpenMeta = onOpenMeta,
+                        )
+
                         Spacer(modifier = Modifier.height(32.dp))
                     }
                 }
@@ -365,6 +375,7 @@ private const val HAPTIC_TRIGGER_SCROLL_THRESHOLD_PX = 56
 @OptIn(ExperimentalSharedTransitionApi::class)
 private fun WidePersonDetailContent(
     person: PersonDetail,
+    allCredits: List<MetaPreview>,
     popularCredits: List<MetaPreview>,
     latestCredits: List<MetaPreview>,
     upcomingCredits: List<MetaPreview>,
@@ -439,6 +450,14 @@ private fun WidePersonDetailContent(
                     onPosterClick = onOpenMeta,
                 )
             }
+
+            PersonFilmographySection(
+                credits = allCredits,
+                watchedKeys = watchedKeys,
+                fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                horizontalPadding = 0.dp,
+                onOpenMeta = onOpenMeta,
+            )
         }
     }
 }
@@ -1200,7 +1219,6 @@ private fun calculateAge(birthday: String, deathday: String?): Int? {
     val birthDay = birthParts[2]
 
     val endParts = deathday?.split("-")?.mapNotNull { it.toIntOrNull() }
-    // Use a rough current date approximation for KMP compatibility
     val endYear: Int
     val endMonth: Int
     val endDay: Int
@@ -1209,10 +1227,11 @@ private fun calculateAge(birthday: String, deathday: String?): Int? {
         endMonth = endParts[1]
         endDay = endParts[2]
     } else {
-        // Approximate current date — this is good enough for age display
-        endYear = 2026
-        endMonth = 4
-        endDay = 3
+        val today = CurrentDateProvider.todayIsoDate().split("-").mapNotNull { it.toIntOrNull() }
+        if (today.size < 3) return null
+        endYear = today[0]
+        endMonth = today[1]
+        endDay = today[2]
     }
 
     var age = endYear - birthYear
