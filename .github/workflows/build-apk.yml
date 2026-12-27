@@ -106,6 +106,9 @@ jobs:
             --tests '*StreamInfoParserTest' \
             --tests '*EpisodeRatingsAlignmentTest' \
             --tests '*TmdbMetadataServiceTest' \
+            --tests '*AppUrlBridgeTest' \
+            --tests '*MusicQueueTest' \
+            --tests '*WatchedRepositoryTest' \
             -Pnuvio.android.distribution=full \
             -Pnuvio.ios.distribution=appstore \
             -Dorg.gradle.jvmargs="-Xmx9g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1536m" \
