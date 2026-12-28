@@ -1,0 +1,166 @@
+name: Build Unsigned iOS IPA
+
+# Builds the full (plugins + P2P) iOS app with no code signing and publishes the
+# .ipa to a GitHub Release so anyone can sideload it (AltStore / SideStore /
+# Sideloadly). No Apple Developer account or signing secrets are required.
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: Build configuration
+        type: choice
+        options:
+          - Release
+          - Debug
+        default: Release
+      publish_release:
+        description: Publish the IPA as a GitHub Release
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-unsigned-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_OPTS: -Dfile.encoding=UTF-8
+  IOS_CONFIGURATION: ${{ inputs.configuration }}
+  KOTLIN_DAEMON_JVMARGS: -Xmx2048M
+  NUVIO_GRADLE_JVMARGS: -Xmx4608M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=768M
+  NUVIO_KOTLIN_NATIVE_JVMARGS: -Xmx4608M
+
+jobs:
+  build:
+    name: Build unsigned full ${{ inputs.configuration }} IPA
+    runs-on: macos-15
+    timeout-minutes: ${{ inputs.configuration == 'Release' && 90 || 45 }}
+    steps:
+      - name: Require the CinemaOS release branch
+        run: test "$GITHUB_REF" = "refs/heads/cinemaos"
+
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Select newest installed Xcode
+        run: |
+          newest="$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache Kotlin/Native
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            konan-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Prepare local properties
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          NUVIO_SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
+          NUVIO_SUPABASE_ANON_KEY: ${{ secrets.NUVIO_SUPABASE_ANON_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
+          MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+          INTRODB_API_URL: ${{ secrets.INTRODB_API_URL }}
+          CINEMAOS_MANIFEST_URL: ${{ secrets.CINEMAOS_MANIFEST_URL }}
+          SPORTS_ADDON_URL: ${{ secrets.SPORTS_ADDON_URL }}
+          SPORTS_BRIDGE_ADDON_URL: ${{ secrets.SPORTS_BRIDGE_ADDON_URL }}
+        run: |
+          : > local.properties
+          echo "TMDB_API_KEY=$TMDB_API_KEY" >> local.properties
+          for name in NUVIO_SUPABASE_URL NUVIO_SUPABASE_ANON_KEY TRAKT_CLIENT_ID SIMKL_CLIENT_ID MDBLIST_CLIENT_ID INTRODB_API_URL CINEMAOS_MANIFEST_URL SPORTS_ADDON_URL SPORTS_BRIDGE_ADDON_URL; do
+            value="${!name}"
+            if [ -n "$value" ]; then
+              echo "$name=$value" >> local.properties
+            fi
+          done
+
+      - name: Prepare iOS dependencies
+        run: ./scripts/prepare-ios-dependencies.sh
+
+      - name: Build unsigned full ${{ inputs.configuration }} IPA
+        run: ./scripts/build-ios-ipa.sh
+
+      - name: Locate IPA
+        id: ipa
+        run: |
+          configuration_slug="$(printf '%s' "${IOS_CONFIGURATION}" | tr '[:upper:]' '[:lower:]')"
+          ipa_path="$(find build/ios-ipa -maxdepth 1 -type f -name "*-full-${configuration_slug}.ipa" -print -quit)"
+          if [ -z "$ipa_path" ]; then
+            echo "No IPA was produced." >&2
+            exit 1
+          fi
+          version="$(sed -nE 's/^[[:space:]]*MARKETING_VERSION[[:space:]]*=[[:space:]]*([^[:space:]#]+).*$/\1/p' iosApp/Configuration/Version.xcconfig | head -n 1)"
+          sha="$(shasum -a 256 "$ipa_path" | awk '{print $1}')"
+          {
+            echo "path=$ipa_path"
+            echo "name=$(basename "$ipa_path")"
+            echo "version=$version"
+            echo "sha256=$sha"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## Unsigned iOS IPA"
+            echo
+            echo "- File: $(basename "$ipa_path")"
+            echo "- Size: $(du -h "$ipa_path" | cut -f1)"
+            echo "- Version: $version"
+            echo "- Configuration: ${IOS_CONFIGURATION}"
+            echo "- Distribution: full (plugins + P2P)"
+            echo "- Signing: unsigned"
+            echo "- SHA-256: \`$sha\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cinemaos-ios-${{ steps.ipa.outputs.version }}-${{ inputs.configuration }}
+          path: build/ios-ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ios-v${{ steps.ipa.outputs.version }}
+          IPA_PATH: ${{ steps.ipa.outputs.path }}
+          IPA_SHA: ${{ steps.ipa.outputs.sha256 }}
+          IOS_VERSION: ${{ steps.ipa.outputs.version }}
+        run: |
+          notes_file="$(mktemp)"
+          {
+            echo "Unsigned iOS build of CinemaOS (full: plugins + P2P)."
+            echo
+            echo "**This IPA is not signed.** Install it with a sideloading tool — no App Store, no Apple Developer account needed:"
+            echo
+            echo "- [AltStore](https://altstore.io) / [SideStore](https://sidestore.io) — add the IPA and refresh every 7 days with a free Apple ID."
+            echo "- [Sideloadly](https://sideloadly.io) — plug the device into a Mac/PC and install."
+            echo
+            echo "Requires iOS on an arm64 device. The free-Apple-ID signing done by these tools lasts 7 days; re-install to renew."
+            echo
+            echo "Version: \`$IOS_VERSION\`"
+            echo "SHA-256: \`$IPA_SHA\`"
+          } > "$notes_file"
+          # Replace any existing release for this version so the tag always points at the latest build.
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" "$IPA_PATH" \
+            --title "CinemaOS iOS $IOS_VERSION (unsigned)" \
+            --notes-file "$notes_file" \
+            --prerelease \
+            --target "$GITHUB_SHA"
