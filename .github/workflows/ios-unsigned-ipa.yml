@@ -27,6 +27,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
   GRADLE_OPTS: -Dfile.encoding=UTF-8
   IOS_CONFIGURATION: ${{ inputs.configuration }}
   KOTLIN_DAEMON_JVMARGS: -Xmx2048M
@@ -36,8 +37,9 @@ env:
 jobs:
   build:
     name: Build unsigned full ${{ inputs.configuration }} IPA
-    runs-on: macos-15
-    timeout-minutes: ${{ inputs.configuration == 'Release' && 90 || 45 }}
+    # GitHub-hosted image with Xcode 27.1: ContentView.swift uses iOS 27.1 APIs, and upstream builds here too.
+    runs-on: xcode-27
+    timeout-minutes: ${{ inputs.configuration == 'Release' && 180 || 60 }}
     steps:
       - name: Require the CinemaOS release branch
         run: test "$GITHUB_REF" = "refs/heads/cinemaos"
@@ -45,10 +47,8 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Select newest installed Xcode
+      - name: Verify Apple toolchain
         run: |
-          newest="$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)"
-          if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
