@@ -66,6 +66,10 @@ import nuvio.composeapp.generated.resources.compose_player_always_show_subtitles
 import nuvio.composeapp.generated.resources.compose_player_style
 import nuvio.composeapp.generated.resources.compose_player_subtitles
 import nuvio.composeapp.generated.resources.settings_playback_option_forced
+import nuvio.composeapp.generated.resources.subtitle_import
+import nuvio.composeapp.generated.resources.subtitle_import_error
+import nuvio.composeapp.generated.resources.subtitle_import_title
+import nuvio.composeapp.generated.resources.subtitle_imported_from
 import nuvio.composeapp.generated.resources.subtitle_language_unknown
 import org.jetbrains.compose.resources.stringResource
 
@@ -96,6 +100,8 @@ fun SubtitleModal(
     onAutoSyncCapture: () -> Unit,
     onAutoSyncCueSelected: (SubtitleSyncCue) -> Unit,
     onAutoSyncReload: () -> Unit,
+    onImportSubtitle: () -> Unit,
+    subtitleImportFailed: Boolean,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -220,6 +226,12 @@ fun SubtitleModal(
                         },
                     )
                 }
+
+                ImportSubtitleRow(
+                    failed = subtitleImportFailed,
+                    onImport = onImportSubtitle,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
 
                 if (secondarySubtitleItems != null) {
                     SecondarySubtitleRow(
@@ -377,6 +389,44 @@ fun SubtitleModal(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .offset(y = 40.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ImportSubtitleRow(
+    failed: Boolean,
+    onImport: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = MaterialTheme.nuvio
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.subtitle_import_title),
+            color = Color.White,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = stringResource(Res.string.subtitle_import),
+            color = Color.White,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(tokens.colors.textPrimary.copy(alpha = 0.14f))
+                .clickable(onClick = onImport)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+        )
+        if (failed) {
+            Text(
+                text = stringResource(Res.string.subtitle_import_error),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.widthIn(max = 280.dp),
             )
         }
     }
@@ -543,7 +593,9 @@ private fun SubtitleOptionRow(
 
         is SubtitleSelectionOption.Addon -> {
             formatBadge = option.subtitle.formatBadge
-            sourceLabel = option.subtitle.addonName ?: stringResource(Res.string.addon_title)
+            sourceLabel = option.subtitle.addonName ?: stringResource(
+                if (ImportedSubtitles.isImportedId(option.subtitle.id)) Res.string.subtitle_imported_from else Res.string.addon_title,
+            )
             title = option.subtitle.title ?: languageLabelForCode(option.subtitle.language)
             metadata = (option.subtitle.label ?: option.subtitle.display).takeIf { it.isNotBlank() && it != title }
         }

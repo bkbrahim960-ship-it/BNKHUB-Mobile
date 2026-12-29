@@ -3,6 +3,7 @@ package com.nuvio.app.features.watched
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.media.isEpisodicType
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
 import com.nuvio.app.features.addons.ADDON_LIBRARY_RESOURCE
 import com.nuvio.app.features.addons.AddonEventDispatcher
@@ -702,7 +703,7 @@ object WatchedRepository {
 
     private fun watchedDeleteTypesCompatible(remoteType: String, localType: String): Boolean {
         if (remoteType.equals(localType, ignoreCase = true)) return true
-        return remoteType.isSeriesLikeWatchedType() && localType.isSeriesLikeWatchedType()
+        return remoteType.isEpisodicType() && localType.isEpisodicType()
     }
 
     private fun itemsForSourceSnapshot(source: WatchProgressSource): List<WatchedItem> =
@@ -783,6 +784,20 @@ object WatchedRepository {
         markWatched(items = items, trackerHistorySync = WatchedTrackerHistorySync.Skip, syncRemote = false)
     }
 
+    /**
+     * Adds marks for things finished on another device or on the website, with the time they were
+     * finished. Marks that are already here stay as they are.
+     */
+    internal fun markWatchedFromCloud(items: Collection<WatchedItem>) {
+        val missing = items.filterNot { isWatched(it.id, it.type, it.season, it.episode) }
+        markWatched(
+            items = missing,
+            trackerHistorySync = WatchedTrackerHistorySync.Skip,
+            syncRemote = false,
+            keepTimestamps = true,
+        )
+    }
+
     internal fun unmarkWatchedLocally(items: Collection<WatchedItem>) {
         unmarkWatched(items = items, syncRemote = false)
     }
@@ -791,13 +806,18 @@ object WatchedRepository {
         items: Collection<WatchedItem>,
         trackerHistorySync: WatchedTrackerHistorySync,
         syncRemote: Boolean = true,
+        keepTimestamps: Boolean = false,
     ) {
         ensureLoaded()
         if (items.isEmpty()) return
         val source = activeSource
         val markedAt = WatchedClock.nowEpochMs()
         val timestampedItems = items.map { watchedItem ->
-            watchedItem.copy(markedAtEpochMs = markedAt)
+            if (keepTimestamps && watchedItem.markedAtEpochMs > 0L) {
+                watchedItem
+            } else {
+                watchedItem.copy(markedAtEpochMs = markedAt)
+            }
         }
         itemsStore.update { nuvioItems, providerItems, dirtyNuvioKeys, dirtyProviderKeys ->
             val targetItems = source.providerId
@@ -960,7 +980,7 @@ object WatchedRepository {
         todayIsoDate: String,
         isEpisodeCompleted: (com.nuvio.app.features.details.MetaVideo) -> Boolean = { false },
     ) {
-        if (!meta.type.isSeriesLikeWatchedType()) return
+        if (!meta.type.isEpisodicType()) return
 
         ensureLoaded()
         val shouldMarkSeriesWatched = reconcileFullyWatchedSeriesState(
@@ -1003,7 +1023,7 @@ object WatchedRepository {
         },
         isEpisodeCompleted: (MetaVideo) -> Boolean = { false },
     ): Boolean {
-        if (!meta.type.isSeriesLikeWatchedType()) return false
+        if (!meta.type.isEpisodicType()) return false
 
         val shouldMarkSeriesWatched = calculateFullyWatchedSeriesState(
             meta = meta,
@@ -1023,7 +1043,7 @@ object WatchedRepository {
         isEpisodeWatched: (MetaVideo) -> Boolean,
         isEpisodeCompleted: (MetaVideo) -> Boolean,
     ): Boolean {
-        if (!meta.type.isSeriesLikeWatchedType()) return false
+        if (!meta.type.isEpisodicType()) return false
 
         ensureLoaded()
         return meta.hasWatchedAllMainSeasonEpisodes(todayIsoDate) { episode ->
@@ -1036,7 +1056,7 @@ object WatchedRepository {
         type: String,
         isFullyWatched: Boolean,
     ) {
-        if (!type.isSeriesLikeWatchedType()) return
+        if (!type.isEpisodicType()) return
         ensureLoaded()
         updateFullyWatchedSeriesKey(
             key = watchedItemKey(type, id),
@@ -1460,6 +1480,3 @@ internal fun effectiveWatchedSource(
     requestedSource = requestedSource,
     isProviderAuthenticated = { providerId -> providerId in connectedProviderIds },
 )
-
-private fun String.isSeriesLikeWatchedType(): Boolean =
-    trim().lowercase() in setOf("series", "show", "tv", "tvshow")

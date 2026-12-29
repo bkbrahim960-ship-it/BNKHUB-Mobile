@@ -51,6 +51,9 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     @get:Input
     abstract val tmdbApiKey: Property<String>
 
+    @get:Input
+    abstract val cinemaManifestUrl: Property<String>
+
     @TaskAction
     fun generate() {
         val props = Properties()
@@ -82,6 +85,17 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |    const val DSN = "${sentryDsn.get()}"
                 |    const val ENVIRONMENT = "${sentryEnvironment.get()}"
                 |}
+                """.trimMargin()
+            )
+        }
+
+        outDir.resolve("com/nuvio/app/features/streams").apply {
+            mkdirs()
+            resolve("CinemaConfig.kt").writeText(
+                """
+                |package com.nuvio.app.features.streams
+                |
+                |internal const val CINEMA_MANIFEST = "${cinemaManifestUrl.get()}"
                 """.trimMargin()
             )
         }
@@ -136,6 +150,20 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |
                 |object MdbListConfig {
                 |    const val CLIENT_ID = "${props.getProperty("MDBLIST_CLIENT_ID", "")}"
+                |}
+                """.trimMargin()
+            )
+        }
+
+        outDir.resolve("com/nuvio/app/features/sports").apply {
+            mkdirs()
+            resolve("SportsAddonConfig.kt").writeText(
+                """
+                |package com.nuvio.app.features.sports
+                |
+                |object SportsAddonConfig {
+                |    const val ADDON_URL = "${props.getProperty("SPORTS_ADDON_URL", "")}"
+                |    const val BRIDGE_ADDON_URL = "${props.getProperty("SPORTS_BRIDGE_ADDON_URL", "")}"
                 |}
                 """.trimMargin()
             )
@@ -335,6 +363,7 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
     supabaseFallbackUrl.set(runtimeConfigValue("NUVIO_SUPABASE_FALLBACK_URL"))
     sentryDsn.set(runtimeConfigValue("SENTRY_DSN"))
     tmdbApiKey.set(runtimeConfigValue("TMDB_API_KEY"))
+    cinemaManifestUrl.set(runtimeConfigValue("CINEMAOS_MANIFEST_URL"))
     sentryEnvironment.set(
         when {
             requestedGradleTasks.any { "benchmark" in it } -> "benchmark"
@@ -527,6 +556,11 @@ kotlin {
                 if (androidDistribution == "full") {
                     implementation(files("libs/quickjs-kt-android-1.0.5-nuvio.aar"))
                     implementation(libs.ksoup)
+                    implementation("com.github.recloudstream.cloudstream:library:v4.7.0")
+                    implementation("com.squareup.moshi:moshi:1.15.1")
+                    implementation("com.squareup.moshi:moshi-kotlin:1.15.1")
+                    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.17.2")
+                    implementation("com.fasterxml.jackson.core:jackson-databind:2.17.2")
                 }
             }
         }
@@ -537,6 +571,7 @@ kotlin {
                 implementation("androidx.compose.ui:ui-test-manifest:${libs.versions.composeMultiplatform.get()}")
                 implementation("androidx.work:work-testing:${libs.versions.androidx.work.get()}")
                 implementation("com.squareup.okhttp3:mockwebserver:5.3.2")
+                implementation("io.mockk:mockk:1.13.12")
             }
             if (androidDistribution == "full") {
                 kotlin.srcDir(project.file("src/androidFullHostTest/kotlin"))
@@ -625,5 +660,8 @@ composeCompiler {
 
 // Preserve the failure cause in CI logs when a device-independent regression fails.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    // Robolectric downloads its Android jars itself, and Maven Central rate-limits CI runners (429).
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+    systemProperty("robolectric.dependency.repo.id", "google-maven-central")
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
 }

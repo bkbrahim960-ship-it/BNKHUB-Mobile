@@ -367,7 +367,6 @@ internal fun MainAppContent(
     val continueWatchingSettingsTitle = stringResource(Res.string.compose_settings_page_continue_watching)
     val debridSettingsTitle = stringResource(Res.string.compose_settings_page_debrid)
     val downloadsTitle = stringResource(Res.string.compose_settings_root_downloads_title)
-    val discoverCalendarTitle = stringResource(Res.string.discover_calendar_title)
     val calendarTitle = stringResource(Res.string.calendar_title)
     val addonsSettingsTitle = stringResource(Res.string.compose_settings_page_addons)
     val pluginsSettingsTitle = stringResource(Res.string.compose_settings_page_plugins)
@@ -428,6 +427,7 @@ internal fun MainAppContent(
             AppScreenTab.Home -> homeScrollToTopRequests.tryEmit(Unit)
             AppScreenTab.Anime -> Unit
             AppScreenTab.Sports -> Unit
+            AppScreenTab.Browse -> Unit
             AppScreenTab.Search -> {
                 searchFocusRequestCount++
                 searchScrollToTopRequests.tryEmit(Unit)
@@ -1414,34 +1414,6 @@ internal fun MainAppContent(
                                 onPosterLongClick = { meta ->
                                     openPosterActions(PosterActionTarget(preview = meta))
                                 },
-                                onPlayUserChannel = { playlist, channel ->
-                                    val channelId = com.nuvio.app.features.sports.USER_IPTV_ID_PREFIX +
-                                        playlist.id + "_" + channel.id.hashCode().toUInt().toString(16)
-                                    val playerLaunch = PlayerLaunch(
-                                        profileId = activePlaybackProfileId,
-                                        title = channel.name,
-                                        sourceUrl = channel.url,
-                                        sourceHeaders = channel.headers,
-                                        streamTitle = channel.name,
-                                        streamSubtitle = playlist.name,
-                                        providerName = playlist.name,
-                                        providerAddonId = "user_playlist:${playlist.id}",
-                                        logo = channel.logo,
-                                        poster = channel.logo,
-                                        contentType = "tv",
-                                        videoId = channelId,
-                                        parentMetaId = channelId,
-                                        parentMetaType = "tv",
-                                    )
-                                    coroutineScope.launch {
-                                        if (playerSettingsUiState.externalPlayerEnabled) {
-                                            openExternalPlayback(playerLaunch)
-                                        } else {
-                                            val launchId = PlayerLaunchStore.put(playerLaunch)
-                                            navController.navigate(PlayerRoute(launchId = launchId, title = playerLaunch.title))
-                                        }
-                                    }
-                                },
                                 onLibraryPosterClick = { item ->
                                     navController.navigate(
                                         DetailRoute(type = item.type, id = item.id, title = item.name),
@@ -1493,7 +1465,6 @@ internal fun MainAppContent(
                                     }
                                 },
                                 onDownloadsClick = { navController.navigate(DownloadsRoute(downloadsTitle)) },
-                                onDiscoverCalendarClick = { navController.navigate(DiscoverCalendarRoute(discoverCalendarTitle)) },
                                 onProviderClick = { provider ->
                                     navController.navigate(
                                         ProviderRoute(
@@ -1506,6 +1477,7 @@ internal fun MainAppContent(
                                 onMyShowsCalendarClick = { navController.navigate(CalendarRoute(calendarTitle)) },
                                 onCalendarClick = { navController.navigate(CalendarRoute(calendarTitle)) },
                                 onMusicClick = { navController.navigate(MusicRoute) },
+                                onSelectTab = ::activateTab,
                                 onContinueWatchingClick = onContinueWatchingClick,
                                 onContinueWatchingLongPress = onContinueWatchingLongPress,
                                 onSwitchProfile = onSwitchProfile,

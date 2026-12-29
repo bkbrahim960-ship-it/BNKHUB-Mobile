@@ -11,6 +11,7 @@ import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.plugins.pluginContentId
 import com.nuvio.app.features.servers.ServerStreamSource
 import com.nuvio.app.features.tmdb.TmdbService
+import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -278,13 +279,16 @@ private class SecondAsk(sources: Int) {
     }
 }
 
-/** Queries every addon, server and plugin scraper of [targets] in parallel and reports each result. */
+/** Start CinemaOS first, without blocking other providers on its network or probe results. */
 private fun CoroutineScope.launchStreamSearchTasks(
     targets: StreamSearchTargets,
     forceRefresh: Boolean,
     onCompletion: (StreamLoadCompletion) -> Unit,
 ) {
     val log = Logger.withTag("StreamSearch")
+    targets.serverSources.firstOrNull { it.addonId == CINEMA_ID }?.let { source ->
+        launch(start = CoroutineStart.UNDISPATCHED) { onCompletion(StreamLoadCompletion.Addon(source.load())) }
+    }
     targets.streamAddons.forEach { addon ->
         launch {
             val url = buildAddonResourceUrl(
@@ -319,7 +323,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
         }
     }
 
-    targets.serverSources.forEach { source ->
+    targets.serverSources.filterNot { it.addonId == CINEMA_ID }.forEach { source ->
         launch { onCompletion(StreamLoadCompletion.Addon(source.load())) }
     }
 
@@ -341,10 +345,10 @@ private fun CoroutineScope.launchStreamSearchTasks(
             // the first good link cancelled the search before the later sources (4KHDHub, VegaMovies, ...) ever ran.
             // Torrentio is the last resort: it runs only after every other built-in source finished with no links.
             val (lastResort, regular) = targets.nativeProviders.partition { it.provider.id == TORRENTIO_NATIVE_ID }
-            val foundAny = java.util.concurrent.atomic.AtomicBoolean(false)
+            val foundAny = atomic(false)
             val secondAsk = SecondAsk(regular.size)
             suspend fun runNative(target: NativeProviderTarget) {
-                if (target.provider.id == TORRENTIO_NATIVE_ID && foundAny.get()) {
+                if (target.provider.id == TORRENTIO_NATIVE_ID && foundAny.value) {
                     onCompletion(StreamLoadCompletion.PluginScraper(addonId = target.addonId, streams = emptyList(), error = null))
                     return
                 }
@@ -378,7 +382,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
                         .also { if (it.isNotEmpty()) log.i { "Native source ${target.addonName}: answered when asked again" } }
                 }
                 log.i { "Native source ${target.addonName}: ${results.size} links" }
-                if (results.isNotEmpty()) foundAny.set(true)
+                if (results.isNotEmpty()) foundAny.value = true
                 onCompletion(
                     StreamLoadCompletion.PluginScraper(
                         addonId = target.addonId,

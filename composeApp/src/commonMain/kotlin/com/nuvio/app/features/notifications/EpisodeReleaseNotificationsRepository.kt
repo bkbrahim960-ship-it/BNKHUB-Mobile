@@ -5,7 +5,9 @@ import com.nuvio.app.core.deeplink.buildMetaDeepLinkUrl
 import com.nuvio.app.features.calendar.CalendarRepository
 import com.nuvio.app.features.calendar.CalendarSeries
 import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -110,6 +112,7 @@ object EpisodeReleaseNotificationsRepository {
                     errorMessage = null,
                 )
                 persist()
+                refreshScheduledNotifications()
                 return@launch
             }
 
@@ -146,6 +149,33 @@ object EpisodeReleaseNotificationsRepository {
         }
     }
 
+    /** Adds or removes the reminder for one release; asks for the notification permission when it is needed. */
+    fun toggleReminder(reminder: ReleaseReminder) {
+        ensureLoaded()
+        scope.launch {
+            val remove = _uiState.value.reminders.any { it.key == reminder.key }
+            if (!remove) {
+                val granted = runCatching { EpisodeReleaseNotificationPlatform.requestAuthorization() }.getOrDefault(false)
+                if (!granted) {
+                    NuvioToastController.show(getString(Res.string.settings_notifications_permission_disabled))
+                    return@launch
+                }
+            }
+            _uiState.update { state ->
+                val others = state.reminders.filterNot { it.key == reminder.key }
+                state.copy(reminders = if (remove) others else others + reminder)
+            }
+            persist()
+            NuvioToastController.show(
+                getString(
+                    if (remove) Res.string.upcoming_reminder_removed else Res.string.upcoming_reminder_added,
+                    reminder.title,
+                ),
+            )
+            refreshScheduledNotifications()
+        }
+    }
+
     fun refreshAsync() {
         ensureLoaded()
         scope.launch {
@@ -171,13 +201,19 @@ object EpisodeReleaseNotificationsRepository {
             isEnabled = stored?.enabled ?: false,
             permissionGranted = false,
             errorMessage = null,
+            // Past ones were shown on their day.
+            reminders = stored?.reminders.orEmpty()
+                .filter { it.releaseDateIso >= CurrentDateProvider.todayIsoDate() },
         )
     }
 
     private fun persist() {
         EpisodeReleaseNotificationsStorage.savePayload(
             json.encodeToString(
-                StoredEpisodeReleaseNotificationsPayload(enabled = _uiState.value.isEnabled),
+                StoredEpisodeReleaseNotificationsPayload(
+                    enabled = _uiState.value.isEnabled,
+                    reminders = _uiState.value.reminders,
+                ),
             ),
         )
     }
@@ -197,7 +233,7 @@ object EpisodeReleaseNotificationsRepository {
             },
         )
 
-        if (refreshIfEnabled && _uiState.value.isEnabled) {
+        if (refreshIfEnabled && (_uiState.value.isEnabled || _uiState.value.reminders.isNotEmpty())) {
             refreshScheduledNotifications()
         }
     }
@@ -210,7 +246,8 @@ object EpisodeReleaseNotificationsRepository {
                 }
                 .getOrDefault(false)
 
-            if (!_uiState.value.isEnabled || !permissionGranted) {
+            val reminders = _uiState.value.reminders
+            if ((!_uiState.value.isEnabled && reminders.isEmpty()) || !permissionGranted) {
                 clearScheduledNotifications()
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
@@ -224,9 +261,22 @@ object EpisodeReleaseNotificationsRepository {
                 return
             }
 
-            CalendarRepository.ensureSourcesLoaded()
-            val series = withTimeoutOrNull(calendarWaitMs) { CalendarRepository.series.first() } ?: return
-            val requests = buildUpcomingRequests(series)
+            val automatic = if (_uiState.value.isEnabled) {
+                CalendarRepository.ensureSourcesLoaded()
+                val series = withTimeoutOrNull(calendarWaitMs) { CalendarRepository.series.first() } ?: return
+                buildUpcomingRequests(series)
+            } else {
+                emptyList()
+            }
+            val requests = (
+                automatic + reminderRequests(
+                    reminders = reminders,
+                    automatic = automatic,
+                    profileId = ProfileRepository.activeProfileId,
+                    todayIsoDate = CurrentDateProvider.todayIsoDate(),
+                    body = ::releaseReminderBody,
+                )
+            ).sortedBy { it.releaseDateIso }
             if (requests != scheduledRequests) {
                 scheduledRequests = runCatching { EpisodeReleaseNotificationPlatform.scheduleEpisodeReleaseNotifications(requests) }
                     .onFailure { error ->

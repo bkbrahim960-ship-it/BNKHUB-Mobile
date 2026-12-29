@@ -1,5 +1,6 @@
 package com.nuvio.app.features.watching.application
 
+import com.nuvio.app.core.media.isEpisodicType
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaVideo
@@ -26,7 +27,7 @@ object WatchingActions {
     private val actionScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     suspend fun togglePosterWatched(preview: MetaPreview) {
-        if (!preview.type.isSeriesLikeType()) {
+        if (!preview.type.isEpisodicType()) {
             WatchedRepository.toggleWatched(preview.toWatchedItem(markedAtEpochMs = 0L))
             return
         }
@@ -141,7 +142,7 @@ object WatchingActions {
         meta: MetaDetails,
         todayIsoDate: String = CurrentDateProvider.todayIsoDate(),
     ) {
-        if (!meta.type.isSeriesLikeType()) return
+        if (!meta.type.isEpisodicType()) return
 
         WatchedRepository.reconcileSeriesWatchedState(
             meta = meta,
@@ -160,16 +161,7 @@ object WatchingActions {
     fun onProgressEntryUpdated(entry: WatchProgressEntry, syncRemote: Boolean = true) {
         if (!entry.isCompleted) return
 
-        val watchedItem = WatchedItem(
-            id = entry.parentMetaId,
-            type = entry.parentMetaType,
-            name = entry.title,
-            poster = entry.poster,
-            season = entry.seasonNumber,
-            episode = entry.episodeNumber,
-            markedAtEpochMs = entry.lastUpdatedEpochMs,
-        )
-        WatchedRepository.markWatchedFromPlaybackCompletion(watchedItem, syncRemote = syncRemote)
+        WatchedRepository.markWatchedFromPlaybackCompletion(entry.toCompletedWatchedItem(), syncRemote = syncRemote)
 
         if (!syncRemote || !entry.isEpisode) return
         actionScope.launch {
@@ -184,6 +176,12 @@ object WatchingActions {
         }
     }
 
+    /** Gives finished entries a watched mark of their own, so later progress changes can't untick them. */
+    internal fun keepWatchedMarks(completed: Collection<WatchProgressEntry>) {
+        if (completed.isEmpty()) return
+        WatchedRepository.markWatchedFromCloud(completed.map(WatchProgressEntry::toCompletedWatchedItem))
+    }
+
     fun markContinueWatchingWatched(item: ContinueWatchingItem) {
         if (!item.canMarkWatched()) return
         WatchedRepository.markWatched(item.toWatchedItem())
@@ -191,7 +189,7 @@ object WatchingActions {
             videoId = item.videoId,
             parentMetaId = item.parentMetaId,
         )
-        if (!item.parentMetaType.isSeriesLikeType()) return
+        if (!item.parentMetaType.isEpisodicType()) return
         actionScope.launch {
             MetaDetailsRepository.fetch(type = item.parentMetaType, id = item.parentMetaId)
                 ?.let { meta -> reconcileSeriesWatchedState(meta) }
@@ -222,6 +220,17 @@ object WatchingActions {
     }
 }
 
+private fun WatchProgressEntry.toCompletedWatchedItem(): WatchedItem =
+    WatchedItem(
+        id = parentMetaId,
+        type = parentMetaType,
+        name = title,
+        poster = poster,
+        season = seasonNumber,
+        episode = episodeNumber,
+        markedAtEpochMs = lastUpdatedEpochMs,
+    )
+
 /** Cloud files have no catalog entry to track, and unreleased episodes cannot be watched yet. */
 internal fun ContinueWatchingItem.canMarkWatched(
     todayIsoDate: String = CurrentDateProvider.todayIsoDate(),
@@ -241,6 +250,3 @@ internal fun ContinueWatchingItem.toWatchedItem(markedAtEpochMs: Long = 0L): Wat
         videoId = videoId,
         markedAtEpochMs = markedAtEpochMs,
     )
-
-private fun String.isSeriesLikeType(): Boolean =
-    trim().lowercase() in setOf("series", "show", "tv", "tvshow")

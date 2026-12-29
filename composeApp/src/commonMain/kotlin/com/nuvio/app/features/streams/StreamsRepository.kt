@@ -228,6 +228,7 @@ object StreamsRepository {
         val streamAddons = installedAddons
             .mapNotNull { addon ->
                 val manifest = addon.manifest ?: return@mapNotNull null
+                if (manifest.transportUrl == CINEMA_MANIFEST) return@mapNotNull null
                 if (!manifest.supportsStream(type, videoId)) return@mapNotNull null
 
                 InstalledStreamAddonTarget(
@@ -356,6 +357,16 @@ object StreamsRepository {
 
             fun updateAutoPlayAfterStreamsChanged() {
                 if (!isDirectAutoPlayFlow || autoSelectTriggered) return
+                if (autoPlayMode == StreamAutoPlayMode.FIRST_STREAM) {
+                    val first = _uiState.value.groups.firstOrNull { it.addonId == CINEMA_ID }
+                    if (first?.streams?.isNotEmpty() == true) {
+                        val evaluation = evaluateAutoPlay()
+                        if (evaluation.stream?.addonId == CINEMA_ID) {
+                            settleAutoPlay(evaluation)
+                            return
+                        }
+                    }
+                }
 
                 // Try binge group + filename first (most precise), then infoHash
                 if (persistedBingeGroup != null && !timeoutElapsed) {

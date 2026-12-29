@@ -91,7 +91,6 @@ internal data class AppTabActions(
     val onCatalogClick: ((HomeCatalogSection) -> Unit)? = null,
     val onPosterClick: ((MetaPreview) -> Unit)? = null,
     val onPosterLongClick: ((MetaPreview) -> Unit)? = null,
-    val onPlayUserChannel: ((com.nuvio.app.features.sports.UserPlaylist, com.nuvio.app.features.sports.UserIptvChannel) -> Unit)? = null,
     val onLibraryPosterClick: ((LibraryItem) -> Unit)? = null,
     val onLibraryPosterLongClick: ((LibraryItem, LibrarySection) -> Unit)? = null,
     val onLibrarySectionViewAllClick: ((LibrarySection, LibrarySortOption) -> Unit)? = null,
@@ -102,6 +101,7 @@ internal data class AppTabActions(
     val onProviderClick: ((com.nuvio.app.features.providers.StreamingProvider) -> Unit)? = null,
     val onCalendarClick: () -> Unit = {},
     val onMusicClick: () -> Unit = {},
+    val onSelectTab: (AppScreenTab) -> Unit = {},
     val onMyShowsCalendarClick: () -> Unit = {},
     val onContinueWatchingClick: ((ContinueWatchingItem) -> Unit)? = null,
     val onContinueWatchingLongPress: ((ContinueWatchingItem) -> Unit)? = null,
@@ -173,8 +173,6 @@ internal fun AppTabHost(
                     onCatalogClick = actions.onCatalogClick,
                     onPosterClick = actions.onPosterClick,
                     onPosterLongClick = actions.onPosterLongClick,
-                    onPlayUserChannel = actions.onPlayUserChannel,
-                    onMusicClick = actions.onMusicClick,
                 )
             }
 
@@ -188,6 +186,9 @@ internal fun AppTabHost(
                     scrollToTopRequests = requests.searchScrollToTopRequests,
                 )
             }
+
+            // Browse is a dock drop-up (see MainTabsDestination), never a mounted page.
+            AppScreenTab.Browse -> Unit
 
             AppScreenTab.Library -> {
                 LibraryScreen(
