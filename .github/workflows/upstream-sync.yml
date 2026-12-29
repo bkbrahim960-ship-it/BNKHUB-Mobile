@@ -68,6 +68,8 @@ jobs:
                refs/remotes/upstream/cinemaos; then
             echo "Merged upstream successfully."
           else
+            echo "Conflicting files:"
+            git diff --name-only --diff-filter=U || true
             git merge --abort || true
             echo "::error title=Upstream merge conflict::Automatic sync stopped: conflicts detected. Resolve manually in branch 'main'."
             exit 1
