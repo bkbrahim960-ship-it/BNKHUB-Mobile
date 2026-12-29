@@ -31,9 +31,11 @@ object AndroidAppUpdaterPlatform {
 
     private val httpClient = OkHttpClient.Builder()
         .dns(com.nuvio.app.core.network.IPv4FirstDns())
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .cache(null)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(60, TimeUnit.MINUTES)
         .followRedirects(true)
         .followSslRedirects(true)
         .build()
@@ -117,42 +119,69 @@ object AndroidAppUpdaterPlatform {
         runCatching {
             val context = requireContext()
             val safeName = assetName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-            val destination = File(File(context.cacheDir, "updates"), safeName)
-            destination.parentFile?.mkdirs()
-            if (destination.exists()) {
-                destination.delete()
-            }
+            val updatesDir = File(context.cacheDir, "updates")
+            val destination = File(updatesDir, safeName)
+            val partFile = File(updatesDir, "$safeName.part")
+            updatesDir.mkdirs()
+            if (partFile.exists()) partFile.delete()
+            if (destination.exists()) destination.delete()
 
             val request = Request.Builder()
                 .url(assetUrl)
                 .build()
 
-            httpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    error(runBlocking { getString(Res.string.updates_download_failed_http, response.code) })
-                }
+            try {
+                httpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        error(runBlocking { getString(Res.string.updates_download_failed_http, response.code) })
+                    }
 
-                val body = response.body ?: error(runBlocking { getString(Res.string.updates_empty_download_body) })
-                val totalBytes = body.contentLength().takeIf { it > 0L }
-                body.byteStream().use { input ->
-                    FileOutputStream(destination).use { output ->
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        var downloadedBytes = 0L
-                        while (true) {
-                            currentCoroutineContext().ensureActive()
-                            val read = input.read(buffer)
-                            currentCoroutineContext().ensureActive()
-                            if (read <= 0) break
-                            output.write(buffer, 0, read)
-                            downloadedBytes += read
-                            onProgress(downloadedBytes, totalBytes)
+                    val body = response.body ?: error(runBlocking { getString(Res.string.updates_empty_download_body) })
+                    val totalBytes = body.contentLength().takeIf { it > 0L }
+                    var downloadedBytes = 0L
+
+                    body.byteStream().use { input ->
+                        FileOutputStream(partFile).use { output ->
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            while (true) {
+                                currentCoroutineContext().ensureActive()
+                                val read = input.read(buffer)
+                                currentCoroutineContext().ensureActive()
+                                if (read == -1) break
+                                if (read == 0) continue
+                                output.write(buffer, 0, read)
+                                downloadedBytes += read
+                                onProgress(downloadedBytes, totalBytes)
+                            }
+                            output.flush()
                         }
-                        output.flush()
+                    }
+
+                    if (totalBytes != null && downloadedBytes != totalBytes) {
+                        error("Incomplete APK download: $downloadedBytes of $totalBytes bytes")
                     }
                 }
-            }
 
-            destination.absolutePath
+                verifyApkArchive(partFile)
+                if (!partFile.renameTo(destination)) {
+                    partFile.copyTo(destination, overwrite = true)
+                    partFile.delete()
+                }
+                destination.absolutePath
+            } catch (t: Throwable) {
+                partFile.delete()
+                destination.delete()
+                throw t
+            }
+        }
+    }
+
+    private fun verifyApkArchive(file: File) {
+        check(file.exists() && file.length() > 0L) { "Downloaded APK file is empty" }
+        ZipFile(file).use { zip ->
+            check(zip.getEntry("AndroidManifest.xml") != null) {
+                "Downloaded file is not a valid APK"
+            }
         }
     }
 
