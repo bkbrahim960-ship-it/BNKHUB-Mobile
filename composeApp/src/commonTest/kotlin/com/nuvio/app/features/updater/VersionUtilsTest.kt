@@ -1,5 +1,6 @@
 package com.nuvio.app.features.updater
 
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.Test
@@ -38,5 +39,21 @@ class VersionUtilsTest {
     @Test
     fun `current beta naming is recognized as prerelease`() {
         assertTrue(VersionUtils.isPrerelease("0.8.12-beta"))
+    }
+
+    @Test
+    fun `four part BNKHUB build number is newer`() {
+        assertTrue(VersionUtils.isRemoteNewer("1.0.0.7", "1.0.0.6"))
+    }
+
+    @Test
+    fun `four part version parses its revision and is stable`() {
+        assertEquals(7L, VersionUtils.parse("v1.0.0.7")?.revision)
+        assertFalse(VersionUtils.isPrerelease("1.0.0.7"))
+    }
+
+    @Test
+    fun `four part build does not outrank a later minor version`() {
+        assertFalse(VersionUtils.isRemoteNewer("1.0.0.99", "1.0.1"))
     }
 }

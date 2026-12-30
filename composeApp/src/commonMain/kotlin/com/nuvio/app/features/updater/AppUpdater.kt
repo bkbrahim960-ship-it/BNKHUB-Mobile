@@ -47,7 +47,7 @@ data class AppUpdaterUiState(
 )
 
 private const val CHECK_TIMEOUT_MS = 25_000L
-private const val DOWNLOAD_TIMEOUT_MS = 20 * 60_000L
+private const val DOWNLOAD_TIMEOUT_MS = 60 * 60_000L
 internal const val QUEST_DOWNLOAD_URL = "https://github.com/bkbrahim960-ship-it/BNKHUB-Mobile/releases"
 
 class AppUpdaterController internal constructor(

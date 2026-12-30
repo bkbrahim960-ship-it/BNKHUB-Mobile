@@ -50,12 +50,13 @@ object AndroidAppUpdaterPlatform {
 
     /**
      * Update asset selection must match the installed APK flavour: an ABI split carries native libraries for one
-     * ABI only, the universal APK for all of them. Returns that single ABI, or an empty list (universal APK) when
-     * several ABIs are present or the APK can't be read.
+     * ABI only, the universal APK for all of them. When a split is installed, return that single ABI so the update
+     * stays the same size. When a universal APK is installed, prefer the split for the device's primary ABI: it is
+     * a much smaller download (~65 MB instead of ~185 MB) and installs as a normal update.
      */
     fun getSupportedAbis(): List<String> {
         val context = appContext ?: return emptyList()
-        return runCatching {
+        val installedAbis = runCatching {
             ZipFile(context.applicationInfo.sourceDir).use { zip ->
                 zip.entries().asSequence()
                     .map { it.name }
@@ -64,7 +65,9 @@ object AndroidAppUpdaterPlatform {
                     .filter { it in knownAbis }
                     .toSet()
             }
-        }.getOrNull()?.singleOrNull()?.let(::listOf).orEmpty()
+        }.getOrNull().orEmpty()
+        installedAbis.singleOrNull()?.let { return listOf(it) }
+        return Build.SUPPORTED_ABIS.orEmpty().filter { it in knownAbis }
     }
 
     fun isDebugBuild(): Boolean {
@@ -162,7 +165,7 @@ object AndroidAppUpdaterPlatform {
                     }
                 }
 
-                verifyApkArchive(partFile)
+                verifyApkArchive(context, partFile)
                 if (!partFile.renameTo(destination)) {
                     partFile.copyTo(destination, overwrite = true)
                     partFile.delete()
@@ -176,12 +179,17 @@ object AndroidAppUpdaterPlatform {
         }
     }
 
-    private fun verifyApkArchive(file: File) {
+    private fun verifyApkArchive(context: Context, file: File) {
         check(file.exists() && file.length() > 0L) { "Downloaded APK file is empty" }
         ZipFile(file).use { zip ->
             check(zip.getEntry("AndroidManifest.xml") != null) {
                 "Downloaded file is not a valid APK"
             }
+        }
+        val archive = context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+        check(archive != null) { "Downloaded APK cannot be parsed by Android" }
+        check(archive.packageName == context.packageName) {
+            "Downloaded APK belongs to a different package"
         }
     }
 

@@ -23,6 +23,18 @@ class AppUpdaterRepositoryTest {
     }
 
     @Test
+    fun stableAcceptsFourPartBnkhubVersions() {
+        val response = """{
+            "tag_name": "v1.0.0.7", "name": "BNKHUB 1.0.0.7",
+            "assets": [{
+                "name": "BNKHUB-1.0.0.7-arm64-v8a.apk",
+                "browser_download_url": "https://example.com/bnkhub-arm64.apk"
+            }]
+        }"""
+        assertEquals("v1.0.0.7", select(response, UpdateChannel.STABLE)?.tag)
+    }
+
+    @Test
     fun stableRejectsLegacyBetaNamesEvenIfGithubMarksThemStable() {
         val response = """{
             "tag_name": "1.1.0", "name": "Beta 1.1.0 Hotfix",
