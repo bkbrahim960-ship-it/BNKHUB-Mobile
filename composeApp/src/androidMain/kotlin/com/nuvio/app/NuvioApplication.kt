@@ -26,8 +26,14 @@ import io.ktor.client.engine.okhttp.OkHttp
  */
 class NuvioApplication : Application(), SingletonImageLoader.Factory {
 
+    companion object {
+        lateinit var appContext: android.content.Context
+            private set
+    }
+
     override fun onCreate() {
         super.onCreate()
+        appContext = applicationContext
         com.nuvio.app.features.widgets.HomeWidgetPublisher.initialize(this)
         // BNKHUB: the legacy CinemaOS website account/sync service is intentionally disabled.
     }

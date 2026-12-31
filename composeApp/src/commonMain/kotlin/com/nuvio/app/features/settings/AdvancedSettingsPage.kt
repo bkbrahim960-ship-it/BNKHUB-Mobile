@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.core.audio.BnkHubAudio
 import com.nuvio.app.core.ui.DialogButton
 import com.nuvio.app.core.ui.DialogButtons
 import com.nuvio.app.core.ui.DialogButtonStyle
@@ -78,6 +79,32 @@ internal fun LazyListScope.advancedSettingsContent(
                     checked = showIntro,
                     isTablet = isTablet,
                     onCheckedChange = CinemaSettingsRepository::setShowIntro,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                var startupSoundEnabled by remember { mutableStateOf(BnkHubAudio.startupSoundEnabled()) }
+                SettingsSwitchRow(
+                    title = "Play BNKHUB startup sound",
+                    description = "Play the BNKHUB brand audio when the app opens.",
+                    checked = startupSoundEnabled,
+                    isTablet = isTablet,
+                    onCheckedChange = { enabled ->
+                        startupSoundEnabled = enabled
+                        BnkHubAudio.setStartupSoundEnabled(enabled)
+                        if (enabled) BnkHubAudio.playUi(com.nuvio.app.core.audio.BnkHubUiSound.CONFIRM)
+                    },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                var uiSoundsEnabled by remember { mutableStateOf(BnkHubAudio.uiSoundsEnabled()) }
+                SettingsSwitchRow(
+                    title = "Interface sounds",
+                    description = "Play short sounds for selection, confirmation, errors, and back actions.",
+                    checked = uiSoundsEnabled,
+                    isTablet = isTablet,
+                    onCheckedChange = { enabled ->
+                        uiSoundsEnabled = enabled
+                        BnkHubAudio.setUiSoundsEnabled(enabled)
+                        if (enabled) BnkHubAudio.playUi(com.nuvio.app.core.audio.BnkHubUiSound.CONFIRM)
+                    },
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 val followDeviceOrientation by CinemaSettingsRepository.followDeviceOrientation.collectAsStateWithLifecycle()

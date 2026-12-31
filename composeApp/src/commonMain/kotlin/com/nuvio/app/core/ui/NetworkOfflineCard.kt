@@ -36,7 +36,12 @@ fun NuvioNetworkOfflineCard(
             Spacer(modifier = Modifier.height(tokens.spacing.screenHorizontal))
             NuvioPrimaryButton(
                 text = stringResource(Res.string.action_retry),
-                onClick = onRetry,
+                onClick = {
+                    com.nuvio.app.core.audio.BnkHubAudio.playUi(
+                        com.nuvio.app.core.audio.BnkHubUiSound.ERROR
+                    )
+                    onRetry()
+                },
             )
         }
     }

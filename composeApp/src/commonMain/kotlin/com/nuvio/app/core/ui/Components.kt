@@ -195,7 +195,12 @@ fun NuvioScreenHeader(
                 horizontalArrangement = Arrangement.spacedBy(tokens.spacing.controlGap),
             ) {
                 if (onBack != null) {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = {
+                        com.nuvio.app.core.audio.BnkHubAudio.playUi(
+                            com.nuvio.app.core.audio.BnkHubUiSound.BACK
+                        )
+                        onBack()
+                    }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(Res.string.action_back),
@@ -474,11 +479,21 @@ fun NuvioStatusModal(
     ) {
         DialogButtons {
             if (!isBusy && dismissText != null && onDismiss != null) {
-                DialogButton(text = dismissText, onClick = onDismiss)
+                DialogButton(text = dismissText, onClick = {
+                    com.nuvio.app.core.audio.BnkHubAudio.playUi(
+                        com.nuvio.app.core.audio.BnkHubUiSound.BACK
+                    )
+                    onDismiss()
+                })
             }
             DialogButton(
                 text = confirmText,
-                onClick = onConfirm,
+                onClick = {
+                    com.nuvio.app.core.audio.BnkHubAudio.playUi(
+                        com.nuvio.app.core.audio.BnkHubUiSound.CONFIRM
+                    )
+                    onConfirm()
+                },
                 style = if (destructive) DialogButtonStyle.Destructive else DialogButtonStyle.Primary,
                 loading = isBusy,
             )

@@ -102,6 +102,9 @@ internal fun Modifier.posterCardClickable(
                             PosterZoomAnchor(bounds, zoomImageUrl, zoomCornerRadius).also { it.source = source },
                         )
                     }
+                    com.nuvio.app.core.audio.BnkHubAudio.playUi(
+                        com.nuvio.app.core.audio.BnkHubUiSound.SELECT
+                    )
                     onClick()
                 }
             },

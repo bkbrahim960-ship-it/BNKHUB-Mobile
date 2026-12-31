@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nuvio.app.core.audio.BnkHubAudio
 import com.nuvio.app.features.settings.AppBrandWordmark
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.app_brand_name
@@ -54,7 +56,7 @@ private val BnkhubMagenta = Color(0xFFD927BC)
 private val BnkhubMagentaGlow = Color(0xFFFF5CE1)
 private val BnkhubViolet = Color(0xFF9E188B)
 
-private const val IntroDurationMs = 2600f
+private const val IntroDurationMs = 5000f
 
 // Process-wide clock so the intro keeps its place if the overlay is recomposed or handed over.
 private val introClock = Animatable(0f)
@@ -70,6 +72,7 @@ internal fun rememberIntroPending(): Boolean {
 internal fun CinemaOsSplash(modifier: Modifier = Modifier) {
     val clock = introClock
     LaunchedEffect(Unit) {
+        BnkHubAudio.playStartup()
         val remaining = IntroDurationMs - clock.value
         if (remaining > 0f) {
             clock.animateTo(
@@ -77,6 +80,9 @@ internal fun CinemaOsSplash(modifier: Modifier = Modifier) {
                 tween(durationMillis = remaining.toInt().coerceAtLeast(1), easing = LinearEasing),
             )
         }
+    }
+    DisposableEffect(Unit) {
+        onDispose { BnkHubAudio.stopStartup() }
     }
 
     val transition = rememberInfiniteTransition(label = "bnkhubSplashPulse")
