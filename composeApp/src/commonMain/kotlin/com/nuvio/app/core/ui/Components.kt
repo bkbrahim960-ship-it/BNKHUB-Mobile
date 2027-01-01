@@ -288,7 +288,12 @@ fun NuvioIconActionButton(
                 color = tokens.colors.background.copy(alpha = 0.001f),
                 shape = tokens.shapes.avatar,
             ),
-        onClick = onClick,
+        onClick = {
+            com.nuvio.app.core.audio.BnkHubAudio.playUi(
+                com.nuvio.app.core.audio.BnkHubUiSound.CLICK
+            )
+            onClick()
+        },
     ) {
         Icon(
             imageVector = icon,
@@ -316,7 +321,12 @@ fun NuvioBackButton(
             .size(buttonSize)
             .clip(shape)
             .background(containerColor)
-            .clickable(onClick = onClick),
+            .clickable {
+                com.nuvio.app.core.audio.BnkHubAudio.playUi(
+                    com.nuvio.app.core.audio.BnkHubUiSound.BACK
+                )
+                onClick()
+            },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -348,7 +358,12 @@ fun NuvioPrimaryButton(
             .fillMaxWidth()
             .height(NuvioTokens.Space.s48 + NuvioTokens.Space.s4)
             .bnkhubGlass(shape = shape, enabled = enabled)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button) {
+                com.nuvio.app.core.audio.BnkHubAudio.playUi(
+                    com.nuvio.app.core.audio.BnkHubUiSound.CONFIRM
+                )
+                onClick()
+            },
         contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(

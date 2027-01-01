@@ -26,6 +26,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.nuvio.app.features.shuffle.ShuffleBadge
+import com.nuvio.app.core.audio.BnkHubAudio
+import com.nuvio.app.core.audio.BnkHubUiSound
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -910,8 +912,16 @@ private fun ContinueWatchingWideCard(
             )
             .combinedClickable(
                 enabled = onClick != null || onLongClick != null,
-                onClick = { onClick?.invoke() },
-                onLongClick = onLongClick,
+                onClick = {
+                    BnkHubAudio.playUi(BnkHubUiSound.SELECT)
+                    onClick?.invoke()
+                },
+                onLongClick = onLongClick?.let { action ->
+                    {
+                        BnkHubAudio.playUi(BnkHubUiSound.CLICK)
+                        action()
+                    }
+                },
             ),
     ) {
         val artworkUrl = item.continueWatchingArtworkUrl(useEpisodeThumbnails)

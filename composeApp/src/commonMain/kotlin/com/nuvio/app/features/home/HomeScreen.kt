@@ -1349,7 +1349,10 @@ fun HomeScreen(
                 Box(
                     modifier = Modifier
                         .bnkhubGlass(RoundedCornerShape(50), glowRadius = 10.dp)
-                        .clickable(onClick = AuthRequests::request)
+                        .clickable {
+                            com.nuvio.app.core.audio.BnkHubAudio.playUi(com.nuvio.app.core.audio.BnkHubUiSound.CLICK)
+                            AuthRequests::request.invoke()
+                        }
                         .padding(horizontal = 14.dp, vertical = 7.dp),
                 ) {
                     Text(

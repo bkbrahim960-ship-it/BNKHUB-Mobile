@@ -65,6 +65,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.nuvio.app.core.audio.BnkHubAudio
+import com.nuvio.app.core.audio.BnkHubUiSound
 import com.nuvio.app.core.ui.focusedAlignment
 import com.nuvio.app.core.ui.rememberBackdropFocusState
 import com.nuvio.app.core.ui.revealAlpha
@@ -355,7 +357,10 @@ fun HomeHeroSection(
                                         listOf(Color.White, Color(0xFFF4F1F8)),
                                     ),
                                 )
-                                .clickable(enabled = onItemClick != null) { onItemClick?.invoke(currentItem) }
+                                .clickable(enabled = onItemClick != null) {
+                                    BnkHubAudio.playUi(BnkHubUiSound.CONFIRM)
+                                    onItemClick?.invoke(currentItem)
+                                }
                                 .padding(horizontal = 22.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -375,7 +380,10 @@ fun HomeHeroSection(
                                 .clip(RoundedCornerShape(50))
                                 .background(Color.White.copy(alpha = 0.15f))
                                 .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
-                                .clickable(enabled = onItemClick != null) { onItemClick?.invoke(currentItem) }
+                                .clickable(enabled = onItemClick != null) {
+                                    BnkHubAudio.playUi(BnkHubUiSound.CLICK)
+                                    onItemClick?.invoke(currentItem)
+                                }
                                 .padding(horizontal = 18.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -404,6 +412,7 @@ fun HomeHeroSection(
                                 Box(
                                     modifier = Modifier
                                         .clickable {
+                                            BnkHubAudio.playUi(BnkHubUiSound.SELECT)
                                             coroutineScope.launch {
                                                 pagerState.animateScrollToPage(
                                                     heroPageForItem(pagerState.currentPage, index, items.size),
@@ -522,6 +531,7 @@ private fun HeroContentBlock(
                     .fillMaxWidth(layout.logoWidthFraction.coerceAtLeast(0.7f))
                     .aspectRatio(2.6f)
                     .clickable(enabled = onItemClick != null) {
+                        BnkHubAudio.playUi(BnkHubUiSound.SELECT)
                         onItemClick?.invoke(item)
                     },
                 alignment = Alignment.CenterStart,
@@ -534,6 +544,7 @@ private fun HeroContentBlock(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = onItemClick != null) {
+                        BnkHubAudio.playUi(BnkHubUiSound.SELECT)
                         onItemClick?.invoke(item)
                     },
                 style = if (layout.isTablet) {

@@ -42,6 +42,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
+import com.nuvio.app.core.audio.BnkHubAudio
+import com.nuvio.app.core.audio.BnkHubUiSound
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -251,7 +253,10 @@ private class NuvioNavigationBarScopeImpl(
                         selected = selected,
                         enabled = true,
                         role = Role.Tab,
-                        onClick = onClick,
+                        onClick = {
+                            if (!selected) BnkHubAudio.playUi(BnkHubUiSound.CLICK)
+                            onClick()
+                        },
                     )
                     .padding(vertical = itemVerticalPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -298,7 +303,10 @@ private class NuvioNavigationBarScopeImpl(
                         selected = selected,
                         enabled = true,
                         role = Role.Tab,
-                        onClick = onClick,
+                        onClick = {
+                            if (!selected) BnkHubAudio.playUi(BnkHubUiSound.CLICK)
+                            onClick()
+                        },
                     )
                     .padding(vertical = itemVerticalPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -343,7 +351,10 @@ private class NuvioNavigationBarScopeImpl(
                         selected = selected,
                         enabled = true,
                         role = Role.Tab,
-                        onClick = onClick,
+                        onClick = {
+                            if (!selected) BnkHubAudio.playUi(BnkHubUiSound.CLICK)
+                            onClick()
+                        },
                     )
                     .padding(vertical = itemVerticalPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -446,7 +457,10 @@ private class NuvioClassicNavigationBarScopeImpl(
                         selected = selected,
                         enabled = true,
                         role = Role.Tab,
-                        onClick = onClick,
+                        onClick = {
+                            if (!selected) BnkHubAudio.playUi(BnkHubUiSound.CLICK)
+                            onClick()
+                        },
                     )
                     .padding(NuvioTokens.Space.s10)
                     .size(tokens.components.navIconSize)
@@ -484,7 +498,10 @@ private class NuvioClassicNavigationBarScopeImpl(
                         selected = selected,
                         enabled = true,
                         role = Role.Tab,
-                        onClick = onClick,
+                        onClick = {
+                            if (!selected) BnkHubAudio.playUi(BnkHubUiSound.CLICK)
+                            onClick()
+                        },
                     )
                     .padding(NuvioTokens.Space.s10)
                     .size(tokens.components.navIconSize)
@@ -516,7 +533,10 @@ private class NuvioClassicNavigationBarScopeImpl(
                         selected = selected,
                         enabled = true,
                         role = Role.Tab,
-                        onClick = onClick,
+                        onClick = {
+                            if (!selected) BnkHubAudio.playUi(BnkHubUiSound.CLICK)
+                            onClick()
+                        },
                     )
                     .padding(NuvioTokens.Space.s10),
                 contentAlignment = Alignment.Center,
